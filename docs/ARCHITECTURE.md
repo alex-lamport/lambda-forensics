@@ -13,7 +13,8 @@ The LUX system runs as a three-agent pipeline with a shared data layer.
 | - Kamino API      |---->| - per-category     |     | - risk score 1-10 |
 | - Loopscale API   |     |   thresholds       |     | - airdrop score   |
 | - Carrot API      |     | - velocity alerts  |     | - ROI estimation  |
-| - Dune Analytics  |     | - dynamic intervals|     | - points programs |
+| - Raydium (prices)|     | - dynamic intervals|     | - points programs |
+| - Dune Analytics  |     |                    |     |                   |
 +-------------------+     +-------------------+     +-------------------+
          |                          |                          |
          v                          v                          v

@@ -39,29 +39,32 @@ LUX solves all four.
 ## Architecture
 
 ```
-                    DefiLlama API
-                         |
-                    apy_scanner
-                    /    |    \
-            Kamino  Loopscale  Carrot
-                    \    |    /
-                 live positions
-                    /         \
-          Sentinel              Protocol Radar
-       (post-entry)            (pre-entry)
-          |                         |
-    gap-based risk           discovery + scoring
-    velocity alerts          airdrop prediction
-    dynamic intervals        TVL-dilution ROI
-          |                         |
-          +-------+--------+-------+
-                  |
-             lux_data.json
-              /        \
-     LUX Dashboard    LUX Chat Agent
-      (frontend)     (Claude + Grok)
-          |               |
-       browser         Telegram
+       DefiLlama API          Protocol APIs
+      (pools, protocols)   (on-chain positions)
+              |              /      |      \
+              |         Kamino  Loopscale  Carrot
+              |              \      |      /
+              +------+-------+------+
+                     |
+                apy_scanner
+                     |
+              live positions
+                /         \
+      Sentinel              Protocol Radar
+   (post-entry)            (pre-entry)
+      |                         |
+gap-based risk           discovery + scoring
+velocity alerts          airdrop prediction
+dynamic intervals        TVL-dilution ROI
+      |                         |
+      +-------+--------+-------+
+              |
+         lux_data.json
+          /        \
+ LUX Dashboard    LUX Chat Agent
+  (frontend)     (Claude + Grok)
+      |               |
+   browser         Telegram
 ```
 
 ### Agent #1 — Sentinel (Risk Engine)
