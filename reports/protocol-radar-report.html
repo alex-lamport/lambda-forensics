@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PROTOCOL RADAR — Methodology Report | λ Forensics</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
+<style>*{margin:0;padding:0;box-sizing:border-box}html,body{background:#13121a}</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState } = React;
+
+const T = {
+  en: {
+    title: "PROTOCOL RADAR",
+    subtitle: "Pre-Entry Intelligence — Methodology Report",
+    tagline: "How I built an agent that finds the next HyperLiquid before everyone else",
+    by: "λ Forensics", date: "March 2026", toggle: "IT",
+    sections: {
+      problem: { title: "The Problem", num: "01",
+        body: "I missed HyperLiquid. Average airdrop per wallet: $28,500. I was active in DeFi, I knew the protocol existed, but I didn't connect the dots in time.\n\nJupiter — missed the first round. Jito — got in too late. Kamino — deposited after the snapshot.\n\nThe pattern was there every time: tokenless protocol, growing TVL, active points program, audited code, 12-18 months old. But no tool told me \"this protocol matches the pattern, get in now.\"\n\nOn the other side, nobody evaluates risk before you enter a protocol. DefiLlama shows TVL and APY but doesn't tell you \"this protocol has no audit, is a fork, uses a custom oracle, and lost 30% TVL this week.\" You find out after you've deposited.\n\nProtocol Radar exists because I got tired of finding alpha too late and entering protocols without due diligence.",
+        highlight: "The best airdrop is the one you're already positioned for when the snapshot hits."
+      },
+      research: { title: "Data & Sources", num: "02",
+        body: "Protocol Radar is calibrated on three concrete data sources:",
+        pillars: [
+          { name: "DefiLlama API (Free Tier)",
+            items: [
+              "7,000+ protocols with full metadata — no API key required",
+              "Fields validated: audits, audit_links, listedAt, change_7d, openSource, github, twitter, oracles, forkedFrom",
+              "gecko_id == null + KNOWN_TOKEN_SLUGS blacklist → strongest signal for airdrop candidates",
+              "Weak fields: audits (self-reported), forkedFrom and oracles (not always populated)"
+            ]
+          },
+          { name: "4 Historical Airdrops (Calibration Database)",
+            items: [
+              "HyperLiquid (Nov 2024) — 274M tokens, 94K wallets, avg $28.5K, no VC, 31% supply",
+              "Jupiter (Jan 2024) — 1B JUP, 955K wallets, ATH $2.00, 40% total supply for airdrops",
+              "Jito (Dec 2023) — 10% supply, ~10K users, peak >$450M total value",
+              "Kamino (Apr 2024) — 750M KMNO (7.5%), $1.5B TVL pre-snapshot, VC-backed"
+            ]
+          },
+          { name: "Market Gap Analysis",
+            items: [
+              "DefiLlama Airdrops page — lists tokenless protocols but no scoring",
+              "Earni.fi — retroactive only, not predictive, not Solana-native",
+              "DeFi Score (Consensys) — abandoned in 2020, Ethereum-only",
+              "Gauntlet / Chaos Labs — B2B enterprise, not consumer-facing"
+            ]
+          }
+        ]
+      },
+      history: { title: "Lessons from Airdrops", num: "03",
+        events: [
+          { name: "HYPERLIQUID", date: "November 29, 2024", protocol: "Perp DEX / L1", loss: "$4.3B total value",
+            description: "Self-funded L1 with zero VC allocation. Distributed 31% of supply to 94,000 wallets. The median recipient got only 64.53 tokens (~$632 at $9.8), but the average was $28,500 — pulled up by power users. A single address claimed $9.56M. The token surged 5x in 3 days post-launch. No other airdrop in 2024 came close.",
+            lessons: ["No VC = more tokens for community", "Points program = primary qualification mechanism", "Trading volume was the key metric, not deposits", "Post-airdrop TVL continued growing — genuine product-market fit"]
+          },
+          { name: "JUPITER", date: "January 31, 2024", protocol: "DEX Aggregator / Solana", loss: "$2B peak value",
+            description: "Largest airdrop in Solana history at the time. 1 billion JUP distributed to ~955,000 wallets. The token hit $2.00 ATH within a week. Jupiter planned 4 annual airdrops (40% of total supply), making it the most generous long-term airdrop program on Solana.",
+            lessons: ["DEX aggregators touch the most wallets — broadest distribution", "Multi-round airdrops reward loyalty, not just farming", "High wallet count = lower per-wallet average", "Usage-based allocation (swap volume) favored real users"]
+          },
+          { name: "JITO", date: "December 7, 2023", protocol: "Liquid Staking / Solana", loss: "$450M+ peak value",
+            description: "10% of JTO supply distributed to approximately 10,000 users — the smallest eligible set of the four reference airdrops. This made per-wallet allocations significantly larger. Jito stakers who had been early received life-changing amounts.",
+            lessons: ["Fewer eligible wallets = higher per-wallet value", "Liquid staking protocols reward early depositors heavily", "VC-backed but still generous allocation (10%)", "Points + staking duration were primary criteria"]
+          },
+          { name: "KAMINO", date: "April 30, 2024", protocol: "Lending / Solana", loss: "~$500M FDV at launch",
+            description: "750M KMNO tokens (7.5% of supply) distributed. The FDV/TVL ratio was only 0.33x — the weakest of the four. This resulted in modest per-wallet returns despite the protocol having $1.5B TVL. A cautionary tale: high TVL doesn't guarantee high airdrop value.",
+            lessons: ["FDV/TVL ratio is the key variable for ROI", "7.5% allocation is relatively low — compare to HyperLiquid's 31%", "VC-heavy token structure dilutes community allocation", "Late entrants in high-TVL protocols get minimal share"]
+          }
+        ]
+      },
+      modules: { title: "The Three Modules", num: "04",
+        body: "Protocol Radar operates as three integrated modules. Each can run independently, but together they form a complete pre-entry intelligence pipeline.",
+        categories: [
+          { name: "DISCOVERY", icon: "◆",
+            examples: "New Solana protocols matching your on-chain assets",
+            risk: "Scans DefiLlama daily for protocols on Solana with TVL > $1M, age < 90 days, TVL growing week-over-week, and category matching (Lending, DEX, Yield, Liquid Staking). Cross-references with your wallet assets from config.json.",
+            proto: "Data: api.llama.fi/protocols → filter chain=Solana",
+            maxLev: "Output: list of new protocols with metadata"
+          },
+          { name: "RISK PRE-ENTRY", icon: "◈",
+            examples: "Score 1-10 before you deposit a single dollar",
+            risk: "Five parameters, each scored 0-2: Audit quality, TVL trend, Protocol age, Team visibility, and Transparency (open source + oracle). Score <5 = avoid. 5-7 = caution. 8+ = green light. All derived from DefiLlama data — no external API calls needed.",
+            proto: "Data: audits, audit_links, change_7d, listedAt, openSource, github, oracles",
+            maxLev: "Output: risk score + risk level per protocol"
+          },
+          { name: "AIRDROP RADAR", icon: "◇",
+            examples: "Pattern matching against 4 calibrated historical airdrops",
+            risk: "Weighted scoring formula: tokenless (+3.0), TVL in range (+1.5), age 6-24 months (+1.5), points program (+1.5), open source (+0.5), audited (+0.5), core DeFi category (+0.5), TVL growth >20%/7d (+0.5). Max 9.5, normalized to 10.",
+            proto: "Key signal: gecko_id == null + token blacklist → tokenless → +3 points",
+            maxLev: "Output: airdrop likelihood score + ROI estimate"
+          }
+        ]
+      },
+      risk: { title: "Risk Pre-Entry Score", num: "05",
+        body: "Before calculating airdrop potential, you need to know if a protocol is safe to enter. Five parameters, each scored 0-2 points, all derivable from DefiLlama's free API.",
+        why: "Most DeFi users check TVL and APY before entering a protocol. That's not enough. A protocol can have $100M TVL and still be unaudited, closed-source, and running a custom oracle. The Risk Score captures what the numbers don't show.",
+        formulaText: "risk = audit + tvl_trend + age + team + transparency",
+        examples: [
+          { proto: "Audit (0-2)", input: "audit_links field", calc: "0=none, 1=unknown firm, 2=Trail of Bits/OtterSec/Halborn", result: "2 pts", match: true },
+          { proto: "TVL Trend (0-2)", input: "change_7d field", calc: "0=drop>20%, 1=stable, 2=growth>5%", result: "2 pts", match: true },
+          { proto: "Age (0-2)", input: "listedAt field", calc: "0=<30d, 1=30-90d, 2=>90d", result: "2 pts", match: true },
+          { proto: "Team (0-2)", input: "twitter + github", calc: "0=anonymous, 1=partial, 2=full visible", result: "2 pts", match: true },
+          { proto: "Transparency (0-2)", input: "openSource + oracles", calc: "0=closed+no oracle, 1=one, 2=both", result: "2 pts", match: true },
+        ],
+        note: "Score /10. Thresholds: <5 AVOID (red) · 5-7 CAUTION (yellow) · 8+ GREEN LIGHT (green). The fifth parameter uses Transparency instead of X Buzz because scanning X for every protocol daily would be too expensive — X sentiment is available on-demand via LUX chat."
+      },
+      airdrop: { title: "Airdrop Likelihood Score", num: "06",
+        body: "The scoring formula is calibrated on the four reference airdrops. Every signal was present in at least 3 of the 4 cases.",
+        why: "The key insight: gecko_id == null on DefiLlama is the strongest single signal. Every protocol that did a major airdrop had no token listed before the drop. This alone is worth +3.0 points. To avoid false positives (e.g. Jito LST, Binance Staked SOL), a curated KNOWN_TOKEN_SLUGS blacklist overrides gecko_id for protocols that already have a token.",
+        thresholds: [
+          { cat: "Tokenless (gecko_id null)", safe: "+3.0", warning: "CRITICAL", danger: "100% of 4", critical: "4/4" },
+          { cat: "TVL $50M–$5B", safe: "+1.5", warning: "HIGH", danger: "100% of 4", critical: "4/4" },
+          { cat: "Age 6–24 months", safe: "+1.5", warning: "HIGH", danger: "100% of 4", critical: "4/4" },
+          { cat: "Points program active", safe: "+1.5", warning: "HIGH", danger: "75% of 4", critical: "3/4" },
+          { cat: "Open source", safe: "+0.5", warning: "MEDIUM", danger: "100% of 4", critical: "4/4" },
+          { cat: "Audited", safe: "+0.5", warning: "MEDIUM", danger: "75% of 4", critical: "3/4" },
+          { cat: "Core DeFi category", safe: "+0.5", warning: "MEDIUM", danger: "100% of 4", critical: "4/4" },
+          { cat: "TVL growth >20%/7d", safe: "+0.5", warning: "BONUS", danger: "Variable", critical: "—" }
+        ],
+        rationale: "Max score: 9.5 → normalized to 10. Thresholds: ≥7.0 VERY HIGH · 5.0–6.9 HIGH · 3.0–4.9 MEDIUM · <3.0 LOW. Current scan: 60 protocols on Solana, 5 with score ≥7 (Loopscale 8.9, Exponent 8.9, Lulo 8.9, Synatra 7.9, NX Finance 7.4). Points program detection uses a curated ACTIVE_POINTS_SLUGS list instead of Grok/X scanning."
+      },
+      roi: { title: "ROI Model — TVL Dilution", num: "07",
+        body: "The original ROI model used a flat multiplier — $1K in a $50M TVL protocol gave the same result as $1K in a $5B one. That's wrong. Your share of the airdrop is proportional to your share of the TVL.",
+        positions: [
+          { asset: "Jito", cat: "Dec 2023", ltv: 402, liq: 2000, gap: 5.0, old: "10%", new: "~$497", changed: false, source: "$1K deposit" },
+          { asset: "Jupiter", cat: "Jan 2024", ltv: 500, liq: 10000, gap: 20.0, old: "10%", new: "~$2,000", changed: true, source: "$1K deposit" },
+          { asset: "Kamino", cat: "Apr 2024", ltv: 1500, liq: 500, gap: 0.33, old: "7.5%", new: "~$25", changed: true, source: "$1K deposit" },
+          { asset: "HyperLiquid", cat: "Nov 2024", ltv: 1600, liq: 9000, gap: 5.6, old: "31%", new: "~$1,750", changed: true, source: "$1K deposit" }
+        ],
+        analysis: [
+          "Formula: your_return = (deposit / TVL) × FDV_estimate × alloc% × confidence",
+          "Conservative scenario: FDV/TVL 0.5x, allocation 5% — Kamino-tier outcome",
+          "Moderate scenario: FDV/TVL 3.0x, allocation 10% — Jito-tier outcome",
+          "Optimistic scenario: FDV/TVL 8.0x, allocation 20% — HyperLiquid-tier outcome",
+          "Example: $1K in Loopscale ($86M TVL, score 8.9) → Conservative $22, Moderate $267, Optimistic $1,424",
+          "Key insight: smaller TVL protocols give proportionally larger shares — your $1K is 0.0012% of $86M vs 0.00002% of $5B"
+        ]
+      },
+      gaps: { title: "Market Gap Analysis", num: "08",
+        body: "Nobody combines these three things in one tool — especially not on Solana:",
+        items: [
+          { name: "GAP #1: Automated + Personalized Scoring",
+            desc: "No tool combines risk score + airdrop likelihood + matching with your specific on-chain assets. Protocol Radar cross-references DefiLlama data with your wallet to find protocols that match your assets.",
+            source: "Closest: DefiLlama Airdrops page (lists tokenless protocols, no scoring, no personalization)" },
+          { name: "GAP #2: Quantitative Airdrop Prediction",
+            desc: "DefiLlama lists tokenless protocols but assigns no probability. Protocol Radar's formula is calibrated on 4 real airdrops with verified data — not vibes.",
+            source: "Closest: Apify Airdrop Tracker (generic scoring based on TVL only)" },
+          { name: "GAP #3: Discovery → Risk → Action in One Flow",
+            desc: "The market has separate tools for discovery (DefiLlama), risk (DeFiSafety), and airdrops (Airdrops.io). Nobody combines them into a single pipeline with a unified score.",
+            source: "Protocol Radar does all three in one scan, with integrated output to Telegram + Dashboard" },
+          { name: "GAP #4: Operational Output for Content Creators",
+            desc: "No tool auto-generates thread-ready analysis from protocol data. Protocol Radar + Thread Assistant (Agent #3) will create a research → thread → publish pipeline.",
+            source: "This connects to the λ Forensics content strategy — every scan can become a published thread" }
+        ]
+      },
+      architecture: { title: "Architecture", num: "09",
+        body: "Protocol Radar is the second agent in the LUX system. It integrates with Sentinel (post-entry risk) and apy_scanner (yield data) through a shared data layer.",
+        intervals: [
+          { level: "DISCOVERY", stable: "DefiLlama API", corr: "cache_protocols.json", decorr: "Daily scan" },
+          { level: "RISK SCORE", stable: "audit + tvl + age", corr: "team + transparency", decorr: "Per protocol" },
+          { level: "AIRDROP", stable: "gecko_id + tvl + age", corr: "points + category", decorr: "Per protocol" },
+          { level: "ROI MODEL", stable: "deposit / TVL", corr: "FDV × alloc × conf", decorr: "3 scenarios" }
+        ],
+        alerts: "Output: Telegram morning report + LUX Dashboard Radar tab + LUX Chat on-demand analysis. Integration: Sentinel monitors risk AFTER entry, Protocol Radar evaluates risk BEFORE. Together they form a complete lifecycle.",
+        pipeline: "DefiLlama API → protocol_radar.py → lux_data.json[\"radar\"] → LUX Dashboard (Radar tab) + Telegram"
+      }
+    }
+  },
+  it: {
+    title: "PROTOCOL RADAR",
+    subtitle: "Intelligence Pre-Entry — Report Metodologico",
+    tagline: "Come ho costruito un agente che trova il prossimo HyperLiquid prima di tutti",
+    by: "λ Forensics", date: "Marzo 2026", toggle: "EN",
+    sections: {
+      problem: { title: "Il Problema", num: "01",
+        body: "Mi sono perso HyperLiquid. Media per wallet: $28.500. Ero attivo in DeFi, sapevo che il protocollo esisteva, ma non ho collegato i puntini in tempo.\n\nJupiter — perso il primo round. Jito — entrato troppo tardi. Kamino — depositato dopo lo snapshot.\n\nIl pattern c'era ogni volta: protocollo senza token, TVL in crescita, programma punti attivo, codice auditato, 12-18 mesi di vita. Ma nessun tool mi ha detto \"questo protocollo matcha il pattern, entra adesso.\"\n\nDall'altro lato, nessuno valuta il rischio prima di entrare in un protocollo. DefiLlama mostra TVL e APY ma non ti dice \"questo protocollo non ha audit, è un fork, usa un oracle custom, e ha perso il 30% di TVL questa settimana.\" Lo scopri dopo aver depositato.\n\nProtocol Radar esiste perché mi sono rotto di trovare alpha in ritardo e di entrare in protocolli senza fare due diligence.",
+        highlight: "Il miglior airdrop è quello per cui sei già posizionato quando arriva lo snapshot."
+      },
+      research: { title: "Dati & Fonti", num: "02",
+        body: "Protocol Radar è calibrato su tre fonti di dati concrete:",
+        pillars: [
+          { name: "DefiLlama API (Tier Gratuito)",
+            items: [
+              "7.000+ protocolli con metadati completi — nessuna API key necessaria",
+              "Campi validati: audits, audit_links, listedAt, change_7d, openSource, github, twitter, oracles, forkedFrom",
+              "gecko_id == null + blacklist KNOWN_TOKEN_SLUGS → segnale più forte per candidati airdrop",
+              "Campi deboli: audits (self-reported), forkedFrom e oracles (non sempre compilati)"
+            ]
+          },
+          { name: "4 Airdrop Storici (Database di Calibrazione)",
+            items: [
+              "HyperLiquid (Nov 2024) — 274M token, 94K wallet, media $28.5K, no VC, 31% supply",
+              "Jupiter (Gen 2024) — 1B JUP, 955K wallet, ATH $2.00, 40% supply totale per airdrop",
+              "Jito (Dic 2023) — 10% supply, ~10K utenti, picco >$450M valore totale",
+              "Kamino (Apr 2024) — 750M KMNO (7.5%), $1.5B TVL pre-snapshot, VC-backed"
+            ]
+          },
+          { name: "Analisi dei Gap di Mercato",
+            items: [
+              "Pagina Airdrops DefiLlama — lista protocolli tokenless ma nessun scoring",
+              "Earni.fi — solo retroattivo, non predittivo, non Solana-native",
+              "DeFi Score (Consensys) — abbandonato nel 2020, solo Ethereum",
+              "Gauntlet / Chaos Labs — B2B enterprise, non consumer-facing"
+            ]
+          }
+        ]
+      },
+      history: { title: "Lezioni dagli Airdrop", num: "03",
+        events: [
+          { name: "HYPERLIQUID", date: "29 Novembre 2024", protocol: "Perp DEX / L1", loss: "$4.3B valore totale",
+            description: "L1 autofinanziata con zero allocazione VC. Ha distribuito il 31% del supply a 94.000 wallet. Il destinatario mediano ha ricevuto solo 64.53 token (~$632 a $9.8), ma la media era $28.500 — trainata dai power user. Un singolo indirizzo ha reclamato $9.56M. Il token è salito 5x in 3 giorni dal lancio.",
+            lessons: ["No VC = più token per la community", "Programma punti = meccanismo primario di qualificazione", "Il volume di trading era la metrica chiave, non i depositi", "Il TVL post-airdrop ha continuato a crescere — vero product-market fit"]
+          },
+          { name: "JUPITER", date: "31 Gennaio 2024", protocol: "DEX Aggregator / Solana", loss: "$2B valore di picco",
+            description: "Il più grande airdrop nella storia di Solana all'epoca. 1 miliardo di JUP distribuiti a ~955.000 wallet. Il token ha raggiunto ATH $2.00 in una settimana. Jupiter ha pianificato 4 airdrop annuali (40% del supply totale).",
+            lessons: ["I DEX aggregator toccano più wallet — distribuzione più ampia", "Airdrop multi-round premiano la fedeltà, non solo il farming", "Alto numero di wallet = media per wallet più bassa", "Allocazione basata sull'uso (volume swap) ha favorito gli utenti reali"]
+          },
+          { name: "JITO", date: "7 Dicembre 2023", protocol: "Liquid Staking / Solana", loss: "$450M+ valore di picco",
+            description: "10% del supply JTO distribuito a circa 10.000 utenti — il set eleggibile più piccolo dei quattro airdrop reference. Questo ha reso le allocazioni per wallet significativamente più grandi.",
+            lessons: ["Meno wallet eleggibili = valore per wallet più alto", "I protocolli liquid staking premiano pesantemente i depositori early", "VC-backed ma allocazione comunque generosa (10%)", "Punti + durata dello staking erano i criteri primari"]
+          },
+          { name: "KAMINO", date: "30 Aprile 2024", protocol: "Lending / Solana", loss: "~$500M FDV al lancio",
+            description: "750M token KMNO (7.5% del supply) distribuiti. Il rapporto FDV/TVL era solo 0.33x — il più debole dei quattro. Questo ha portato a rendimenti modesti per wallet nonostante il protocollo avesse $1.5B di TVL. Una lezione: alto TVL non garantisce alto valore dell'airdrop.",
+            lessons: ["Il rapporto FDV/TVL è la variabile chiave per il ROI", "7.5% di allocazione è relativamente basso — confronta con il 31% di HyperLiquid", "Struttura token pesante di VC diluisce l'allocazione community", "Chi entra tardi in protocolli ad alto TVL prende quote minime"]
+          }
+        ]
+      },
+      modules: { title: "I Tre Moduli", num: "04",
+        body: "Protocol Radar opera come tre moduli integrati. Ognuno può funzionare indipendentemente, ma insieme formano una pipeline completa di intelligence pre-entry.",
+        categories: [
+          { name: "DISCOVERY", icon: "◆",
+            examples: "Nuovi protocolli Solana che matchano i tuoi asset on-chain",
+            risk: "Scansiona DefiLlama giornalmente per protocolli su Solana con TVL > $1M, età < 90 giorni, TVL in crescita settimana su settimana, e categoria matching (Lending, DEX, Yield, Liquid Staking). Incrocia con gli asset del tuo wallet da config.json.",
+            proto: "Dati: api.llama.fi/protocols → filtro chain=Solana",
+            maxLev: "Output: lista di nuovi protocolli con metadati"
+          },
+          { name: "RISK PRE-ENTRY", icon: "◈",
+            examples: "Score 1-10 prima di depositare un singolo dollaro",
+            risk: "Cinque parametri, ciascuno 0-2: Qualità audit, Trend TVL, Età protocollo, Visibilità team, e Trasparenza (open source + oracle). Score <5 = evitare. 5-7 = cautela. 8+ = semaforo verde. Tutto derivabile dai dati DefiLlama — nessuna API call extra.",
+            proto: "Dati: audits, audit_links, change_7d, listedAt, openSource, github, oracles",
+            maxLev: "Output: risk score + livello di rischio per protocollo"
+          },
+          { name: "AIRDROP RADAR", icon: "◇",
+            examples: "Pattern matching contro 4 airdrop storici calibrati",
+            risk: "Formula pesata: tokenless (+3.0), TVL in range (+1.5), età 6-24 mesi (+1.5), programma punti (+1.5), open source (+0.5), auditato (+0.5), categoria core DeFi (+0.5), crescita TVL >20%/7d (+0.5). Max 9.5, normalizzato a 10.",
+            proto: "Segnale chiave: gecko_id == null + blacklist token → tokenless → +3 punti",
+            maxLev: "Output: airdrop likelihood score + stima ROI"
+          }
+        ]
+      },
+      risk: { title: "Risk Pre-Entry Score", num: "05",
+        body: "Prima di calcolare il potenziale airdrop, devi sapere se un protocollo è sicuro per entrarci. Cinque parametri, ciascuno 0-2 punti, tutti derivabili dall'API gratuita DefiLlama.",
+        why: "La maggior parte degli utenti DeFi controlla TVL e APY prima di entrare in un protocollo. Non basta. Un protocollo può avere $100M di TVL ed essere comunque non auditato, closed-source, e con un oracle custom. Il Risk Score cattura quello che i numeri non mostrano.",
+        formulaText: "risk = audit + tvl_trend + age + team + transparency",
+        examples: [
+          { proto: "Audit (0-2)", input: "campo audit_links", calc: "0=nessuno, 1=firm sconosciuta, 2=Trail of Bits/OtterSec/Halborn", result: "2 pts", match: true },
+          { proto: "TVL Trend (0-2)", input: "campo change_7d", calc: "0=calo>20%, 1=stabile, 2=crescita>5%", result: "2 pts", match: true },
+          { proto: "Età (0-2)", input: "campo listedAt", calc: "0=<30g, 1=30-90g, 2=>90g", result: "2 pts", match: true },
+          { proto: "Team (0-2)", input: "twitter + github", calc: "0=anonimo, 1=parziale, 2=full visibile", result: "2 pts", match: true },
+          { proto: "Trasparenza (0-2)", input: "openSource + oracles", calc: "0=chiuso+no oracle, 1=uno, 2=entrambi", result: "2 pts", match: true },
+        ],
+        note: "Score /10. Soglie: <5 AVOID (rosso) · 5-7 CAUTION (giallo) · 8+ GREEN LIGHT (verde). Il quinto parametro usa Trasparenza invece di X Buzz perché scansionare X per ogni protocollo giornalmente sarebbe troppo costoso — il sentiment X è disponibile on-demand via LUX chat."
+      },
+      airdrop: { title: "Airdrop Likelihood Score", num: "06",
+        body: "La formula di scoring è calibrata sui quattro airdrop reference. Ogni segnale era presente in almeno 3 dei 4 casi.",
+        why: "L'insight chiave: gecko_id == null su DefiLlama è il singolo segnale più forte. Ogni protocollo che ha fatto un airdrop importante non aveva un token listato prima del drop. Questo da solo vale +3.0 punti. Per evitare falsi positivi (es. Jito LST, Binance Staked SOL), una blacklist curata KNOWN_TOKEN_SLUGS sovrascrive gecko_id per protocolli che hanno già un token.",
+        thresholds: [
+          { cat: "Tokenless (gecko_id null)", safe: "+3.0", warning: "CRITICO", danger: "100% di 4", critical: "4/4" },
+          { cat: "TVL $50M–$5B", safe: "+1.5", warning: "ALTO", danger: "100% di 4", critical: "4/4" },
+          { cat: "Età 6–24 mesi", safe: "+1.5", warning: "ALTO", danger: "100% di 4", critical: "4/4" },
+          { cat: "Programma punti attivo", safe: "+1.5", warning: "ALTO", danger: "75% di 4", critical: "3/4" },
+          { cat: "Open source", safe: "+0.5", warning: "MEDIO", danger: "100% di 4", critical: "4/4" },
+          { cat: "Auditato", safe: "+0.5", warning: "MEDIO", danger: "75% di 4", critical: "3/4" },
+          { cat: "Categoria core DeFi", safe: "+0.5", warning: "MEDIO", danger: "100% di 4", critical: "4/4" },
+          { cat: "TVL crescita >20%/7d", safe: "+0.5", warning: "BONUS", danger: "Variabile", critical: "—" }
+        ],
+        rationale: "Score max: 9.5 → normalizzato a 10. Soglie: ≥7.0 VERY HIGH · 5.0–6.9 HIGH · 3.0–4.9 MEDIUM · <3.0 LOW. Scan corrente: 60 protocolli su Solana, 5 con score ≥7 (Loopscale 8.9, Exponent 8.9, Lulo 8.9, Synatra 7.9, NX Finance 7.4). Il rilevamento programmi punti usa una lista curata ACTIVE_POINTS_SLUGS invece di scansione Grok/X."
+      },
+      roi: { title: "Modello ROI — TVL Dilution", num: "07",
+        body: "Il modello ROI originale usava un moltiplicatore piatto — $1K in un protocollo da $50M TVL dava lo stesso risultato di $1K in uno da $5B. Sbagliato. La tua fetta dell'airdrop è proporzionale alla tua fetta del TVL.",
+        positions: [
+          { asset: "Jito", cat: "Dic 2023", ltv: 402, liq: 2000, gap: 5.0, old: "10%", new: "~$497", changed: false, source: "$1K depositati" },
+          { asset: "Jupiter", cat: "Gen 2024", ltv: 500, liq: 10000, gap: 20.0, old: "10%", new: "~$2,000", changed: true, source: "$1K depositati" },
+          { asset: "Kamino", cat: "Apr 2024", ltv: 1500, liq: 500, gap: 0.33, old: "7.5%", new: "~$25", changed: true, source: "$1K depositati" },
+          { asset: "HyperLiquid", cat: "Nov 2024", ltv: 1600, liq: 9000, gap: 5.6, old: "31%", new: "~$1,750", changed: true, source: "$1K depositati" }
+        ],
+        analysis: [
+          "Formula: tuo_ritorno = (deposito / TVL) × FDV_stimata × alloc% × confidenza",
+          "Scenario conservativo: FDV/TVL 0.5x, allocazione 5% — outcome tipo Kamino",
+          "Scenario moderato: FDV/TVL 3.0x, allocazione 10% — outcome tipo Jito",
+          "Scenario ottimistico: FDV/TVL 8.0x, allocazione 20% — outcome tipo HyperLiquid",
+          "Esempio: $1K in Loopscale ($86M TVL, score 8.9) → Conservativo $22, Moderato $267, Ottimistico $1,424",
+          "Insight chiave: protocolli con TVL più basso danno quote proporzionalmente più grandi — i tuoi $1K sono lo 0.0012% di $86M vs 0.00002% di $5B"
+        ]
+      },
+      gaps: { title: "Gap Analysis del Mercato", num: "08",
+        body: "Nessuno combina queste tre cose in un unico tool — specialmente non su Solana:",
+        items: [
+          { name: "GAP #1: Scoring Automatizzato + Personalizzato",
+            desc: "Nessun tool combina risk score + airdrop likelihood + matching con i tuoi asset specifici on-chain. Protocol Radar incrocia i dati DefiLlama con il tuo wallet per trovare protocolli che matchano i tuoi asset.",
+            source: "Il più vicino: pagina Airdrops DefiLlama (lista protocolli tokenless, no scoring, no personalizzazione)" },
+          { name: "GAP #2: Predizione Airdrop Quantitativa",
+            desc: "DefiLlama lista i protocolli tokenless ma non assegna probabilità. La formula di Protocol Radar è calibrata su 4 airdrop reali con dati verificati — non vibes.",
+            source: "Il più vicino: Apify Airdrop Tracker (scoring generico basato solo su TVL)" },
+          { name: "GAP #3: Discovery → Risk → Action in un Flusso",
+            desc: "Il mercato ha tool separati per discovery (DefiLlama), risk (DeFiSafety), e airdrop (Airdrops.io). Nessuno li combina in una pipeline unica con score unificato.",
+            source: "Protocol Radar fa tutto e tre in uno scan, con output integrato su Telegram + Dashboard" },
+          { name: "GAP #4: Output Operativo per Content Creator",
+            desc: "Nessun tool genera automaticamente analisi thread-ready dai dati protocollo. Protocol Radar + Thread Assistant (Agente #3) creerà una pipeline research → thread → publish.",
+            source: "Questo si collega alla strategia content λ Forensics — ogni scan può diventare un thread pubblicato" }
+        ]
+      },
+      architecture: { title: "Architettura", num: "09",
+        body: "Protocol Radar è il secondo agente nel sistema LUX. Si integra con Sentinel (rischio post-entry) e apy_scanner (dati yield) attraverso un layer di dati condiviso.",
+        intervals: [
+          { level: "DISCOVERY", stable: "DefiLlama API", corr: "cache_protocols.json", decorr: "Scan giornaliero" },
+          { level: "RISK SCORE", stable: "audit + tvl + età", corr: "team + trasparenza", decorr: "Per protocollo" },
+          { level: "AIRDROP", stable: "gecko_id + tvl + età", corr: "punti + categoria", decorr: "Per protocollo" },
+          { level: "MODELLO ROI", stable: "deposito / TVL", corr: "FDV × alloc × conf", decorr: "3 scenari" }
+        ],
+        alerts: "Output: report mattutino Telegram + tab Radar nel Dashboard LUX + analisi on-demand via LUX Chat. Integrazione: Sentinel monitora il rischio DOPO l'entry, Protocol Radar valuta il rischio PRIMA. Insieme formano un ciclo di vita completo.",
+        pipeline: "DefiLlama API → protocol_radar.py → lux_data.json[\"radar\"] → Dashboard LUX (tab Radar) + Telegram"
+      }
+    }
+  }
+};
+
+const levelColors = { SAFE: "#00d4aa", WARNING: "#e8b830", DANGER: "#e8612d", CRITICAL: "#e83030",
+  "VERY HIGH": "#00d4aa", HIGH: "#e8b830", MEDIUM: "#e8612d", LOW: "#e83030", BONUS: "#4785FF",
+  "CRITICO": "#00d4aa", ALTO: "#e8b830", MEDIO: "#e8612d" };
+
+function Section({ num, title, children, accent = "#4785FF" }) {
+  return (
+    <section style={{ marginBottom: 56, position: "relative" }}>
+      <div style={{ display: "flex", alignItems: "baseline", gap: 14, marginBottom: 20 }}>
+        <span style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 42, fontWeight: 300, color: accent, lineHeight: 1, opacity: 0.5 }}>{num}</span>
+        <h2 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 26, fontWeight: 600, margin: 0, color: "#e8e4dc", letterSpacing: "0.02em" }}>{title}</h2>
+      </div>
+      {children}
+    </section>
+  );
+}
+
+const App = function ProtocolRadarReport() {
+  const [lang, setLang] = useState("en");
+  const t = T[lang];
+  const s = t.sections;
+
+  return (
+    <div style={{ background: "#13121a", color: "#c5c0b8", minHeight: "100vh", fontFamily: "'Source Serif 4', 'Georgia', serif", fontSize: 14.5, lineHeight: 1.75, position: "relative" }}>
+      <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Source+Serif+4:ital,wght@0,400;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+      <div style={{ position: "fixed", inset: 0, background: "radial-gradient(ellipse at 20% 0%, rgba(71,133,255,0.03) 0%, transparent 60%), radial-gradient(ellipse at 80% 100%, rgba(0,212,170,0.02) 0%, transparent 50%)", pointerEvents: "none", zIndex: 0 }} />
+      <div style={{ maxWidth: 760, margin: "0 auto", padding: "48px 28px 80px", position: "relative", zIndex: 1 }}>
+
+        <button onClick={() => setLang(lang === "en" ? "it" : "en")} style={{ position: "fixed", top: 20, right: 20, zIndex: 100, background: "rgba(71,133,255,0.12)", border: "1px solid rgba(71,133,255,0.3)", color: "#4785FF", padding: "8px 18px", borderRadius: 4, cursor: "pointer", fontFamily: "'JetBrains Mono', monospace", fontSize: 12, fontWeight: 600, letterSpacing: "0.15em", backdropFilter: "blur(10px)" }}>
+          {t.toggle}
+        </button>
+
+        <header style={{ marginBottom: 64, borderBottom: "1px solid rgba(71,133,255,0.15)", paddingBottom: 40 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 20 }}>
+            <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 11, color: "#4785FF", letterSpacing: "0.2em", fontWeight: 600 }}>{t.by}</span>
+            <span style={{ width: 40, height: 1, background: "rgba(71,133,255,0.3)", display: "inline-block" }} />
+            <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 11, color: "rgba(71,133,255,0.5)", letterSpacing: "0.1em" }}>{t.date}</span>
+          </div>
+          <h1 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 48, fontWeight: 300, margin: "0 0 4px", color: "#e8e4dc", letterSpacing: "0.08em" }}>{t.title}</h1>
+          <p style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 12, color: "rgba(71,133,255,0.7)", margin: "0 0 20px", letterSpacing: "0.05em" }}>{t.subtitle}</p>
+          <p style={{ fontSize: 16, color: "#9a9590", margin: 0, maxWidth: 600, fontStyle: "italic" }}>{t.tagline}</p>
+        </header>
+
+        {/* 01 */}
+        <Section num={s.problem.num} title={s.problem.title}>
+          <p style={{ whiteSpace: "pre-line", margin: "0 0 24px" }}>{s.problem.body}</p>
+          <blockquote style={{ margin: 0, padding: "20px 28px", borderLeft: "3px solid #4785FF", background: "rgba(71,133,255,0.05)", borderRadius: "0 6px 6px 0", fontFamily: "'Cormorant Garamond', serif", fontSize: 20, fontStyle: "italic", fontWeight: 500, color: "#e8e4dc" }}>{s.problem.highlight}</blockquote>
+        </Section>
+
+        {/* 02 */}
+        <Section num={s.research.num} title={s.research.title}>
+          <p style={{ margin: "0 0 24px" }}>{s.research.body}</p>
+          {s.research.pillars.map((p, i) => (
+            <div key={i} style={{ marginBottom: 28 }}>
+              <h4 style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 11, letterSpacing: "0.12em", color: "#4785FF", margin: "0 0 12px", fontWeight: 600 }}>{p.name.toUpperCase()}</h4>
+              {p.items.map((item, j) => (
+                <div key={j} style={{ paddingLeft: 16, borderLeft: "1px solid rgba(71,133,255,0.12)", marginBottom: 10, fontSize: 13, color: "#9a9590" }}>{item}</div>
+              ))}
+            </div>
+          ))}
+        </Section>
+
+        {/* 03 */}
+        <Section num={s.history.num} title={s.history.title} accent="#00d4aa">
+          {s.history.events.map((ev, i) => (
+            <div key={i} style={{ marginBottom: 36, padding: "24px 28px", background: "rgba(0,212,170,0.03)", border: "1px solid rgba(0,212,170,0.1)", borderRadius: 8 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 6, flexWrap: "wrap", gap: 8 }}>
+                <h4 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 20, fontWeight: 700, margin: 0, color: "#e8e4dc" }}>{ev.name}</h4>
+                <div style={{ display: "flex", gap: 16, fontSize: 11, fontFamily: "'JetBrains Mono', monospace" }}>
+                  <span style={{ color: "rgba(71,133,255,0.6)" }}>{ev.date}</span>
+                  <span style={{ color: "rgba(0,212,170,0.7)" }}>{ev.protocol}</span>
+                  <span style={{ color: "#00d4aa", fontWeight: 600 }}>{ev.loss}</span>
+                </div>
+              </div>
+              <p style={{ margin: "12px 0 16px", fontSize: 13.5, color: "#9a9590" }}>{ev.description}</p>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                {ev.lessons.map((l, j) => (
+                  <span key={j} style={{ fontSize: 11, padding: "5px 12px", background: "rgba(71,133,255,0.08)", border: "1px solid rgba(71,133,255,0.15)", borderRadius: 3, color: "#4785FF" }}>{l}</span>
+                ))}
+              </div>
+            </div>
+          ))}
+        </Section>
+
+        {/* 04 */}
+        <Section num={s.modules.num} title={s.modules.title}>
+          <p style={{ margin: "0 0 24px" }}>{s.modules.body}</p>
+          <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+            {s.modules.categories.map((c, i) => (
+              <div key={i} style={{ padding: "20px 24px", background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 8 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
+                  <span style={{ fontSize: 18, color: "#4785FF" }}>{c.icon}</span>
+                  <h4 style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 13, fontWeight: 600, margin: 0, color: "#e8e4dc", letterSpacing: "0.08em" }}>{c.name}</h4>
+                </div>
+                <p style={{ fontSize: 12, color: "rgba(71,133,255,0.6)", margin: "0 0 6px", fontFamily: "'JetBrains Mono', monospace" }}>{c.examples}</p>
+                <p style={{ fontSize: 13, margin: "0 0 8px" }}>{c.risk}</p>
+                <div style={{ display: "flex", gap: 20, fontSize: 11, color: "#9a9590", fontFamily: "'JetBrains Mono', monospace", flexWrap: "wrap" }}>
+                  <span>{c.proto}</span>
+                  <span style={{ color: "#4785FF" }}>{c.maxLev}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </Section>
+
+        {/* 05 */}
+        <Section num={s.risk.num} title={s.risk.title} accent="#e8b830">
+          <p style={{ margin: "0 0 16px" }}>{s.risk.body}</p>
+          <p style={{ whiteSpace: "pre-line", margin: "0 0 24px", color: "#9a9590" }}>{s.risk.why}</p>
+          <div style={{ margin: "0 0 24px", padding: "20px 28px", background: "rgba(232,184,48,0.05)", border: "1px solid rgba(232,184,48,0.15)", borderRadius: 8, textAlign: "center" }}>
+            <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 18, fontWeight: 600, color: "#e8b830", letterSpacing: "0.02em" }}>{s.risk.formulaText}</span>
+          </div>
+          <div style={{ overflowX: "auto", marginBottom: 16 }}>
+            <table style={{ width: "100%", borderCollapse: "collapse", fontFamily: "'JetBrains Mono', monospace", fontSize: 12 }}>
+              <thead><tr>
+                {["Parameter", "Source", "Scoring", "Max", ""].map(h => (
+                  <th key={h} style={{ textAlign: "left", padding: "10px 12px", borderBottom: "1px solid rgba(232,184,48,0.2)", color: "#e8b830", fontSize: 10, letterSpacing: "0.1em" }}>{h}</th>
+                ))}
+              </tr></thead>
+              <tbody>
+                {s.risk.examples.map((ex, i) => (
+                  <tr key={i} style={{ borderBottom: "1px solid rgba(255,255,255,0.04)" }}>
+                    <td style={{ padding: "10px 12px", color: "#e8e4dc", fontWeight: 600 }}>{ex.proto}</td>
+                    <td style={{ padding: "10px 12px", color: "#9a9590", fontSize: 11 }}>{ex.input}</td>
+                    <td style={{ padding: "10px 12px", color: "#9a9590", fontSize: 11 }}>{ex.calc}</td>
+                    <td style={{ padding: "10px 12px", color: "#e8b830", fontWeight: 600 }}>{ex.result}</td>
+                    <td style={{ padding: "10px 12px", color: "#00d4aa" }}>✅</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p style={{ fontSize: 12, color: "rgba(232,184,48,0.5)", fontStyle: "italic" }}>{s.risk.note}</p>
+        </Section>
+
+        {/* 06 */}
+        <Section num={s.airdrop.num} title={s.airdrop.title} accent="#00d4aa">
+          <p style={{ margin: "0 0 20px" }}>{s.airdrop.body}</p>
+          <p style={{ margin: "0 0 28px", color: "#9a9590" }}>{s.airdrop.why}</p>
+          <div style={{ overflowX: "auto", marginBottom: 24 }}>
+            <table style={{ width: "100%", borderCollapse: "collapse", fontFamily: "'JetBrains Mono', monospace", fontSize: 12 }}>
+              <thead><tr>
+                <th style={{ textAlign: "left", padding: "10px 14px", borderBottom: "1px solid rgba(0,212,170,0.2)", color: "#00d4aa", fontSize: 10, letterSpacing: "0.1em" }}>SIGNAL</th>
+                <th style={{ textAlign: "center", padding: "10px 14px", borderBottom: "1px solid rgba(0,212,170,0.2)", color: "#00d4aa", fontSize: 10 }}>POINTS</th>
+                <th style={{ textAlign: "center", padding: "10px 14px", borderBottom: "1px solid rgba(0,212,170,0.2)", color: "#00d4aa", fontSize: 10 }}>WEIGHT</th>
+                <th style={{ textAlign: "center", padding: "10px 14px", borderBottom: "1px solid rgba(0,212,170,0.2)", color: "#00d4aa", fontSize: 10 }}>OBSERVED</th>
+                <th style={{ textAlign: "center", padding: "10px 14px", borderBottom: "1px solid rgba(0,212,170,0.2)", color: "#00d4aa", fontSize: 10 }}>HIT RATE</th>
+              </tr></thead>
+              <tbody>
+                {s.airdrop.thresholds.map((row, i) => (
+                  <tr key={i} style={{ borderBottom: "1px solid rgba(255,255,255,0.04)" }}>
+                    <td style={{ padding: "12px 14px", color: "#e8e4dc", fontWeight: 600, fontSize: 11 }}>{row.cat}</td>
+                    <td style={{ textAlign: "center", padding: "12px 14px", color: "#00d4aa", fontWeight: 600 }}>{row.safe}</td>
+                    <td style={{ textAlign: "center", padding: "12px 14px" }}><span style={{ fontSize: 10, padding: "3px 7px", borderRadius: 3, background: (levelColors[row.warning]||"#888")+"15", color: levelColors[row.warning]||"#888" }}>{row.warning}</span></td>
+                    <td style={{ textAlign: "center", padding: "12px 14px", color: "#9a9590" }}>{row.danger}</td>
+                    <td style={{ textAlign: "center", padding: "12px 14px", color: "#9a9590" }}>{row.critical}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p style={{ fontSize: 13, color: "#9a9590" }}>{s.airdrop.rationale}</p>
+        </Section>
+
+        {/* 07 */}
+        <Section num={s.roi.num} title={s.roi.title} accent="#e8612d">
+          <p style={{ margin: "0 0 20px" }}>{s.roi.body}</p>
+          <div style={{ overflowX: "auto", marginBottom: 24 }}>
+            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}>
+              <thead><tr style={{ borderBottom: "1px solid rgba(232,97,45,0.2)" }}>
+                {["Airdrop", "Date", "TVL ($M)", "FDV ($M)", "FDV/TVL", "Alloc %", "Per $1K"].map(h => (
+                  <th key={h} style={{ textAlign: "left", padding: "10px 10px", fontFamily: "'JetBrains Mono', monospace", fontSize: 10, letterSpacing: "0.08em", color: "#e8612d" }}>{h}</th>
+                ))}
+              </tr></thead>
+              <tbody>
+                {s.roi.positions.map((p, i) => (
+                  <tr key={i} style={{ borderBottom: "1px solid rgba(255,255,255,0.04)", background: p.changed ? "rgba(232,97,45,0.04)" : "transparent" }}>
+                    <td style={{ padding: "10px 10px", fontFamily: "'JetBrains Mono', monospace", fontWeight: 600, color: "#e8e4dc", fontSize: 11 }}>{p.asset}</td>
+                    <td style={{ padding: "10px 10px", fontSize: 10, color: "#9a9590" }}>{p.cat}</td>
+                    <td style={{ padding: "10px 10px", fontFamily: "'JetBrains Mono', monospace", fontSize: 11 }}>${p.ltv}M</td>
+                    <td style={{ padding: "10px 10px", fontFamily: "'JetBrains Mono', monospace", fontSize: 11 }}>${p.liq >= 1000 ? (p.liq/1000).toFixed(0)+"B" : p.liq+"M"}</td>
+                    <td style={{ padding: "10px 10px", fontFamily: "'JetBrains Mono', monospace", fontSize: 11, color: p.gap > 5 ? "#00d4aa" : p.gap > 1 ? "#e8b830" : "#e83030", fontWeight: 600 }}>{p.gap.toFixed(1)}x</td>
+                    <td style={{ padding: "10px 10px" }}><span style={{ fontSize: 10, padding: "3px 7px", borderRadius: 3, background: "rgba(71,133,255,0.1)", color: "#4785FF" }}>{p.old}</span></td>
+                    <td style={{ padding: "10px 10px", fontFamily: "'JetBrains Mono', monospace", fontWeight: 600, color: "#00d4aa" }}>{p.new}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {s.roi.analysis.map((a, i) => (
+            <div key={i} style={{ paddingLeft: 16, borderLeft: "2px solid rgba(232,97,45,0.3)", marginBottom: 14, fontSize: 13, color: "#9a9590" }}>{a}</div>
+          ))}
+        </Section>
+
+        {/* 08 */}
+        <Section num={s.gaps.num} title={s.gaps.title} accent="#a855f7">
+          <p style={{ margin: "0 0 24px" }}>{s.gaps.body}</p>
+          {s.gaps.items.map((item, i) => (
+            <div key={i} style={{ marginBottom: 20, padding: "18px 22px", background: "rgba(255,255,255,0.015)", borderRadius: 6, borderLeft: "2px solid rgba(168,85,247,0.3)" }}>
+              <h5 style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 12, fontWeight: 600, color: "#e8e4dc", margin: "0 0 6px", letterSpacing: "0.04em" }}>{item.name}</h5>
+              <p style={{ margin: "0 0 8px", fontSize: 13 }}>{item.desc}</p>
+              <p style={{ margin: 0, fontSize: 11, color: "rgba(168,85,247,0.5)", fontFamily: "'JetBrains Mono', monospace" }}>⟐ {item.source}</p>
+            </div>
+          ))}
+        </Section>
+
+        {/* 09 */}
+        <Section num={s.architecture.num} title={s.architecture.title}>
+          <p style={{ margin: "0 0 24px" }}>{s.architecture.body}</p>
+          <div style={{ overflowX: "auto", marginBottom: 20 }}>
+            <table style={{ width: "100%", borderCollapse: "collapse", fontFamily: "'JetBrains Mono', monospace", fontSize: 12 }}>
+              <thead><tr style={{ borderBottom: "1px solid rgba(71,133,255,0.2)" }}>
+                <th style={{ textAlign: "left", padding: "10px 14px", color: "#4785FF", fontSize: 10, letterSpacing: "0.1em" }}>MODULE</th>
+                <th style={{ textAlign: "center", padding: "10px 14px", color: "#4785FF", fontSize: 10 }}>INPUT A</th>
+                <th style={{ textAlign: "center", padding: "10px 14px", color: "#4785FF", fontSize: 10 }}>INPUT B</th>
+                <th style={{ textAlign: "center", padding: "10px 14px", color: "#4785FF", fontSize: 10 }}>FREQUENCY</th>
+              </tr></thead>
+              <tbody>
+                {s.architecture.intervals.map((row, i) => (
+                  <tr key={i} style={{ borderBottom: "1px solid rgba(255,255,255,0.04)" }}>
+                    <td style={{ padding: "12px 14px", color: "#4785FF", fontWeight: 600 }}>{row.level}</td>
+                    <td style={{ textAlign: "center", padding: "12px 14px" }}>{row.stable}</td>
+                    <td style={{ textAlign: "center", padding: "12px 14px" }}>{row.corr}</td>
+                    <td style={{ textAlign: "center", padding: "12px 14px" }}>{row.decorr}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p style={{ fontSize: 13, color: "#9a9590", marginBottom: 16 }}>{s.architecture.alerts}</p>
+          <div style={{ padding: "14px 20px", background: "rgba(71,133,255,0.04)", border: "1px solid rgba(71,133,255,0.12)", borderRadius: 8 }}>
+            <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 11, color: "#4785FF", letterSpacing: "0.02em" }}>{s.architecture.pipeline}</span>
+          </div>
+        </Section>
+
+        <footer style={{ borderTop: "1px solid rgba(71,133,255,0.12)", paddingTop: 28, textAlign: "center" }}>
+          <p style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 18, fontWeight: 300, color: "rgba(71,133,255,0.5)", margin: "0 0 8px", letterSpacing: "0.1em" }}>λ Forensics</p>
+          <p style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 10, color: "rgba(71,133,255,0.25)", letterSpacing: "0.08em" }}>protocol intelligence, not guesswork</p>
+        </footer>
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(App));
+</script>
+</body>
+</html>

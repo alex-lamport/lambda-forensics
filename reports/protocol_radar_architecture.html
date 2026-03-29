@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Protocol Radar — Architecture</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap');
+:root {
+  --bg: #08090d;
+  --surface: #0f1117;
+  --surface2: #161822;
+  --border: #1e2030;
+  --text: #e2e4eb;
+  --muted: #6b7084;
+  --blue: #3b82f6;
+  --purple: #8b5cf6;
+  --cyan: #06b6d4;
+  --green: #10b981;
+  --orange: #f59e0b;
+  --pink: #ec4899;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--text);
+  font-family: 'Outfit', sans-serif;
+  padding: 48px 56px; width: 1200px; min-height: 675px; position: relative;
+}
+.lang-toggle {
+  position: absolute; top: 12px; right: 56px;
+  display: flex; background: var(--surface);
+  border: 1px solid var(--border); border-radius: 8px; overflow: hidden; z-index: 10;
+}
+.lang-btn {
+  padding: 6px 14px; font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem; font-weight: 600; color: var(--muted);
+  background: transparent; border: none; cursor: pointer; letter-spacing: 1px; transition: all 0.2s;
+}
+.lang-btn.active { background: var(--blue); color: white; }
+.lang-btn:hover:not(.active) { color: var(--text); }
+.it { display: none; }
+body.lang-it .it { display: contents; }
+body.lang-it .en { display: none; }
+
+.header { display: flex; align-items: center; gap: 16px; margin-bottom: 36px; }
+.logo-icon {
+  width: 48px; height: 48px;
+  background: linear-gradient(135deg, var(--blue), var(--cyan));
+  border-radius: 12px; display: flex; align-items: center; justify-content: center;
+  font-size: 22px; font-weight: 800; color: white;
+  box-shadow: 0 4px 20px rgba(59,130,246,0.3);
+}
+.logo-text h1 { font-size: 1.8rem; font-weight: 800; color: white; }
+.logo-text .sub { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; }
+.badge {
+  font-family: 'JetBrains Mono', monospace; font-size: 0.7rem;
+  padding: 6px 14px; border-radius: 20px;
+  background: rgba(59,130,246,0.15); color: var(--blue);
+  border: 1px solid rgba(59,130,246,0.3); margin-left: auto;
+}
+
+.flow { display: flex; gap: 16px; align-items: stretch; margin-bottom: 24px; }
+.io-col { width: 160px; display: flex; flex-direction: column; gap: 12px; justify-content: center; flex-shrink: 0; }
+.io-item {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; padding: 12px 14px; text-align: center; font-size: 0.78rem;
+}
+.io-item .icon { font-size: 20px; margin-bottom: 6px; display: block; }
+.io-item .name { font-weight: 600; color: white; font-size: 0.8rem; }
+.io-item .desc { color: var(--muted); font-size: 0.7rem; font-family: 'JetBrains Mono', monospace; }
+.arrow-col { display: flex; align-items: center; justify-content: center; font-size: 1.5rem; color: var(--muted); flex-shrink: 0; width: 32px; }
+.modules { flex: 1; display: flex; flex-direction: column; gap: 12px; }
+.module {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 16px; padding: 20px 24px; position: relative; overflow: hidden;
+  display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: center;
+}
+.module::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; }
+.module.m1::before { background: linear-gradient(180deg, var(--blue), var(--cyan)); }
+.module.m2::before { background: linear-gradient(180deg, var(--orange), var(--pink)); }
+.module.m3::before { background: linear-gradient(180deg, var(--green), var(--cyan)); }
+.module-num {
+  width: 44px; height: 44px; border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'JetBrains Mono', monospace; font-size: 1rem; font-weight: 700; color: white; flex-shrink: 0;
+}
+.m1 .module-num { background: rgba(59,130,246,0.2); }
+.m2 .module-num { background: rgba(245,158,11,0.2); }
+.m3 .module-num { background: rgba(16,185,129,0.2); }
+.mc h3 { font-size: 1.05rem; font-weight: 700; color: white; margin-bottom: 4px; }
+.mc p { color: var(--muted); font-size: 0.82rem; line-height: 1.4; margin-bottom: 8px; }
+.tags { display: flex; gap: 6px; flex-wrap: wrap; }
+.tag {
+  font-family: 'JetBrains Mono', monospace; font-size: 0.65rem;
+  padding: 3px 8px; border-radius: 6px; background: var(--surface2);
+  color: var(--cyan); border: 1px solid rgba(6,182,212,0.2);
+}
+.tag.api { color: var(--blue); border-color: rgba(59,130,246,0.2); }
+.tag.score { color: var(--orange); border-color: rgba(245,158,11,0.2); }
+.tag.ai { color: var(--purple); border-color: rgba(139,92,246,0.2); }
+.tag.data { color: var(--green); border-color: rgba(16,185,129,0.2); }
+
+.bottom-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 4px; }
+.stat-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; padding: 14px 16px; text-align: center;
+}
+.stat-card .value { font-family: 'JetBrains Mono', monospace; font-size: 1.3rem; font-weight: 700; color: white; }
+.stat-card .slabel { font-size: 0.72rem; color: var(--muted); margin-top: 4px; font-family: 'JetBrains Mono', monospace; text-transform: uppercase; letter-spacing: 0.5px; }
+.footer {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-top: 24px; padding-top: 14px; border-top: 1px solid var(--border);
+}
+.footer span { font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<div class="lang-toggle">
+  <button class="lang-btn active" onclick="setLang('en')">EN</button>
+  <button class="lang-btn" onclick="setLang('it')">IT</button>
+</div>
+
+<div class="header">
+  <div class="logo-icon">PR</div>
+  <div class="logo-text">
+    <h1>Protocol Radar</h1>
+    <div class="sub en">Architecture Overview</div>
+    <div class="sub it">Panoramica Architettura</div>
+  </div>
+  <div class="badge">LUX AGENT #2</div>
+</div>
+
+<div class="flow">
+  <div class="io-col">
+    <div class="io-item" style="border-color:rgba(59,130,246,0.3);">
+      <span class="icon">📡</span>
+      <div class="name">DefiLlama</div>
+      <div class="desc">TVL, metadata, chains</div>
+    </div>
+    <div class="io-item" style="border-color:rgba(139,92,246,0.3);">
+      <span class="icon">🐦</span>
+      <div class="name">X / Grok</div>
+      <div class="desc en">Sentiment, mentions</div>
+      <div class="desc it">Sentiment, menzioni</div>
+    </div>
+    <div class="io-item" style="border-color:rgba(16,185,129,0.3);">
+      <span class="icon">🔗</span>
+      <div class="name">On-Chain</div>
+      <div class="desc en">Wallet positions</div>
+      <div class="desc it">Posizioni wallet</div>
+    </div>
+    <div class="io-item" style="border-color:rgba(245,158,11,0.3);">
+      <span class="icon">🧠</span>
+      <div class="name">Claude API</div>
+      <div class="desc en">Narrative analysis</div>
+      <div class="desc it">Analisi narrativa</div>
+    </div>
+  </div>
+
+  <div class="arrow-col">→</div>
+
+  <div class="modules">
+    <div class="module m1">
+      <div class="module-num">M1</div>
+      <div class="mc">
+        <h3>Discovery</h3>
+        <p class="en">Scan new Solana protocols · Match against your on-chain assets · Filter by category and momentum</p>
+        <p class="it">Scansione nuovi protocolli Solana · Match con i tuoi asset on-chain · Filtro per categoria e momentum</p>
+        <div class="tags">
+          <span class="tag api">api.llama.fi/protocols</span>
+          <span class="tag data">chains.includes("Solana")</span>
+          <span class="tag">change_7d > 10%</span>
+          <span class="tag data">wallet cross-match</span>
+        </div>
+      </div>
+    </div>
+    <div class="module m2">
+      <div class="module-num">M2</div>
+      <div class="mc">
+        <h3>Risk Pre-Entry</h3>
+        <p class="en">Score 1-10 per protocol · Audit, transparency, oracle risk, fork risk, TVL stability, age</p>
+        <p class="it">Score 1-10 per protocollo · Audit, trasparenza, rischio oracle, rischio fork, stabilità TVL, età</p>
+        <div class="tags">
+          <span class="tag score">audits + audit_links</span>
+          <span class="tag score">openSource + github</span>
+          <span class="tag score">oracles → Pyth/Chainlink</span>
+          <span class="tag score">team visibility</span>
+        </div>
+      </div>
+    </div>
+    <div class="module m3">
+      <div class="module-num">M3</div>
+      <div class="mc">
+        <h3>Airdrop Radar</h3>
+        <p class="en">Likelihood score 1-10 · Pattern match vs 4 calibrated historical airdrops · Points program detection</p>
+        <p class="it">Score di probabilità 1-10 · Pattern match vs 4 airdrop storici calibrati · Rilevamento programmi punti</p>
+        <div class="tags">
+          <span class="tag data">gecko_id + token blacklist</span>
+          <span class="tag ai">curated points programs</span>
+          <span class="tag">TVL $50M-5B range</span>
+          <span class="tag">age 6-24 months</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="arrow-col">→</div>
+
+  <div class="io-col">
+    <div class="io-item" style="border-color:rgba(6,182,212,0.3);">
+      <span class="icon">📱</span>
+      <div class="name">Telegram</div>
+      <div class="desc en">Daily morning brief</div>
+      <div class="desc it">Brief mattutino</div>
+    </div>
+    <div class="io-item" style="border-color:rgba(236,72,153,0.3);">
+      <span class="icon">📊</span>
+      <div class="name">LUX Dashboard</div>
+      <div class="desc">lux_data.json</div>
+    </div>
+    <div class="io-item" style="border-color:rgba(245,158,11,0.3);">
+      <span class="icon">🧵</span>
+      <div class="name">Thread Flag</div>
+      <div class="desc en">Research-worthy alert</div>
+      <div class="desc it">Allerta degna di thread</div>
+    </div>
+  </div>
+</div>
+
+<div class="bottom-bar">
+  <div class="stat-card">
+    <div class="value" style="color:var(--blue);">7000+</div>
+    <div class="slabel en">Protocols scanned</div>
+    <div class="slabel it">Protocolli scansionati</div>
+  </div>
+  <div class="stat-card">
+    <div class="value" style="color:var(--orange);">1-10</div>
+    <div class="slabel">Risk Score</div>
+  </div>
+  <div class="stat-card">
+    <div class="value" style="color:var(--green);">1-10</div>
+    <div class="slabel">Airdrop Score</div>
+  </div>
+  <div class="stat-card">
+    <div class="value" style="color:var(--cyan);">1x/d</div>
+    <div class="slabel en">Daily Scan</div>
+    <div class="slabel it">Scan Giornaliero</div>
+  </div>
+</div>
+
+<div class="footer">
+  <span>λ Forensics · LUX Agent System</span>
+  <span>@alex_lamports</span>
+  <span>March 2026</span>
+</div>
+
+<script>
+function setLang(lang) {
+  document.body.className = lang === 'it' ? 'lang-it' : '';
+  document.querySelectorAll('.lang-btn').forEach(b => {
+    b.classList.toggle('active', b.textContent.trim() === lang.toUpperCase());
+  });
+}
+</script>
+</body>
+</html>

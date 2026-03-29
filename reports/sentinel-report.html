@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SENTINEL — Methodology Report | λ Forensics</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
+<style>*{margin:0;padding:0;box-sizing:border-box}html,body{background:#13121a}</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState } = React;
+
+
+const T = {
+  it: {
+    title: "SENTINEL",
+    subtitle: "Risk Engine — Methodology Report",
+    tagline: "Come ho costruito un agente che non si fida delle soglie LTV fisse",
+    by: "\u03bb Forensics",
+    date: "Marzo 2026",
+    toggle: "EN",
+    sections: {
+      problem: {
+        title: "Il Problema",
+        num: "01",
+        body: "La maggior parte dei tool DeFi classifica il rischio con soglie LTV fisse e stupide. 88% LTV? \"Safe\" ovunque.\n\nQuesto \u00e8 semplicemente sbagliato.\n\nUna posizione all'88% su Aave V3 eMode stablecoin (liq al 97.5%) ha ancora 9.5 punti di buffer. La stessa identica posizione su Kamino (liq al 95%) ne ha solo 6.1. La prima \u00e8 tranquilla. La seconda \u00e8 a un depeg dal disastro.\n\nMa c'\u00e8 di peggio: ogni protocollo definisce \"health\" in modo diverso. Loopscale e Carrot riportano la distanza di prezzo alla liquidazione, non il gap LTV. Se non traduci quel numero, la tua classificazione \u00e8 sbagliata in partenza.\n\nSentinel nasce perch\u00e9 mi sono rotto di farmi liquidare da tool che non capiscono la differenza tra protocolli.",
+        highlight: "Il rischio non \u00e8 dove sei. \u00c8 quanto sei lontano dal baratro."
+      },
+      research: {
+        title: "Dati & Fonti",
+        num: "02",
+        body: "Ho calibrato Sentinel su tre cose concrete:",
+        pillars: [
+          {
+            name: "Parametri Live dei Protocolli",
+            items: [
+              "Aave V3 \u2014 eMode stablecoin: LTV fino al 97%, liq 97.5%. ETH-correlated: 90-93%.",
+              "Kamino K-Lend \u2014 eMode LST/SOL: LTV 90%, liq 95%. JLP: LTV 67%, liq 80%.",
+              "Compound V3 \u2014 LTV 82.5%, liq 90%.",
+              "MakerDAO \u2014 collateralization minima 150%."
+            ]
+          },
+          {
+            name: "Post-Mortem di Liquidazioni Storiche",
+            items: [
+              "MakerDAO Black Thursday (2020)",
+              "UST/LUNA Collapse (2022)",
+              "USDC SVB Depeg (2023)",
+              "stETH Depeg (2022)",
+              "mSOL Flash Depeg (2023)",
+              "USDT 3pool Depeg (2023)"
+            ]
+          },
+          {
+            name: "Risk Management Professionale",
+            items: [
+              "Gauntlet, Chaos Labs, LlamaRisk",
+              "Framework EEA DeFi Risk Assessment"
+            ]
+          }
+        ]
+      },
+      history: {
+        title: "Lezioni dalla Storia",
+        num: "03",
+        events: [
+          {
+            name: "BLACK THURSDAY",
+            date: "12 Marzo 2020",
+            protocol: "MakerDAO",
+            loss: "$8.32M",
+            description: "ETH crolla del 50% in 24 ore. La congestione di Ethereum fa salire il gas di un ordine di grandezza. Gli oracoli MakerDAO smettono di aggiornarsi \u2014 il Medianizer riporta $166 quando ETH \u00e8 a $130. Quando l'oracolo si aggiorna, migliaia di CDP vengono liquidate simultaneamente. Un singolo attore sfrutta la congestione per vincere 1.461 aste con offerte di 0 DAI, ottenendo 62.843 ETH gratuitamente.",
+            lessons: [
+              "La velocit\u00e0 del crash conta pi\u00f9 del livello assoluto",
+              "Oracle delay \u00e8 il rischio sistemico #1",
+              "Network congestion amplifica ogni vulnerabilit\u00e0",
+              "I liquidatori possono fallire sotto stress estremo"
+            ]
+          },
+          {
+            name: "SVB CRISIS",
+            date: "11 Marzo 2023",
+            protocol: "USDC / Aave / DeFi",
+            loss: "$24M liquidazioni Aave",
+            description: "Silicon Valley Bank fallisce. Circle rivela $3.3 miliardi di riserve USDC bloccate. USDC precipita a $0.87. DAI scende a $0.85 per contagio. Su Aave circa 3.400 liquidazioni automatiche per $24M di collaterale.",
+            lessons: [
+              "Il depeg contagion \u00e8 reale: un depeg non \u00e8 mai isolato",
+              "Stablecoin loop non \u00e8 privo di rischio",
+              "Weekend = nessun redemption fiat = depeg amplificato",
+              "Stablecoin con market cap piccola \u2192 rischio maggiore"
+            ]
+          },
+          {
+            name: "UST DEATH SPIRAL",
+            date: "Maggio 2022",
+            protocol: "Terra/LUNA",
+            loss: ">$40B evaporati",
+            description: "L'algoritmo di mint/burn tra UST e LUNA entra in una spirale mortale. Su Anchor Protocol oltre $1 miliardo in liquidazioni. UST passa da $1 a sotto $0.10 in giorni.",
+            lessons: [
+              "Gli stablecoin algoritmici senza collaterale reale sono fragili",
+              "Le liquidation cascade creano feedback loop auto-rinforzanti"
+            ]
+          },
+          {
+            name: "mSOL FLASH DEPEG",
+            date: "12 Dicembre 2023",
+            protocol: "Marinade / Solana DeFi",
+            loss: "Depeg temporaneo",
+            description: "Un singolo wallet swappa 68.536 mSOL per SOL in 9 transazioni in 20 minuti. Liquidit\u00e0 DEX insufficiente.",
+            lessons: [
+              "La liquidit\u00e0 DEX \u00e8 il vero vincolo di sicurezza per gli LST",
+              "Un singolo whale pu\u00f2 causare un depeg"
+            ]
+          }
+        ]
+      },
+      classification: {
+        title: "Sistema di Classificazione",
+        num: "04",
+        body: "Ogni posizione viene classificata automaticamente in base agli asset coinvolti. Questo decide i parametri di rischio reali.",
+        categories: [
+          { name: "STABLECOIN LOOP", icon: "\u25c6", examples: "USDC/USDT, DAI/USDC, USDG/PYUSD, sUSDe/USDC", risk: "Basso in teoria, ma non zero. Rischio principale: depeg di uno dei due lati.", proto: "Aave eMode: Liq 97.5% | Kamino: Liq 95%", maxLev: "Fino a 33x (Aave) / 10x (Kamino)" },
+          { name: "ASSET CORRELATI", icon: "\u25c8", examples: "JupSOL/SOL, JitoSOL/SOL, stKESOL/SOL, wstETH/ETH", risk: "Basso-medio. Correlazione forte ma non perfetta.", proto: "Kamino eMode LST: Liq 95% | Aave ETH eMode: Liq 93%", maxLev: "Fino a 10x" },
+          { name: "ASSET DECORRELATI", icon: "\u25c7", examples: "SOL/USDC, WBTC/USDC, JLP/PYUSD, ONyc/USDC", risk: "Alto. Nessuna correlazione di prezzo. Crash del collaterale = liquidazione rapida.", proto: "Loopscale ONyc: Liq 90% | Carrot ONyc: Liq 86% | Standard: Liq 80%", maxLev: "2.9x-4x" }
+        ]
+      },
+      formula: {
+        title: "La Formula: Tradurre Health in LTV",
+        num: "05",
+        body: "Prima di calcolare il gap, serve tradurre correttamente i dati di ogni protocollo. Questo \u00e8 il bug che nessun tool risolve.",
+        why: "Ogni protocollo definisce \"health\" in modo diverso. Kamino restituisce direttamente Position LTV e Liquidation LTV. Loopscale e Carrot riportano la distanza percentuale di PREZZO alla liquidazione \u2014 non il gap LTV.\n\nSe usi health come gap LTV (formula additiva), sbagli. La formula corretta \u00e8 una divisione:",
+        formulaText: "liq_ltv = ltv / (1 \u2212 health / 100)",
+        examples: [
+          { proto: "Kamino", input: "LTV 88.86%, Liq LTV 95%", calc: "Diretto dall'API", result: "95.00%", match: true },
+          { proto: "Loopscale stKESOL", input: "LTV 89.93%, Health 5.33%", calc: "89.93 / (1\u22120.0533)", result: "94.99%", match: true },
+          { proto: "Loopscale ONyc", input: "LTV 74.58%, Health 17.14%", calc: "74.58 / (1\u22120.1714)", result: "90.01%", match: true },
+          { proto: "Carrot ONyc", input: "LTV 70.75%, Health 18%", calc: "70.75 / (1\u22120.18)", result: "86.28%", match: true },
+        ],
+        note: "Tutti verificati contro le UI dei protocolli con screenshot. La formula additiva (ltv + health) avrebbe dato 88.8% per Carrot invece di 86.3%, e 91.7% per Loopscale ONyc invece di 90%."
+      },
+      gap: {
+        title: "Gap-Based Risk Scoring",
+        num: "06",
+        body: "Ho buttato via le soglie LTV assolute e ho costruito tutto sul gap: la distanza percentuale reale tra il tuo LTV attuale e la soglia di liquidazione corretta del protocollo specifico.",
+        why: "Il gap normalizza il rischio: un 6% di gap \u00e8 pericoloso sia che tu sia all'89% con liq 95%, sia all'91.5% con liq 97.5%. Conta la distanza dal baratro, non l'altitudine a cui stai camminando.",
+        thresholds: [
+          { cat: "Stablecoin Loop", safe: ">10%", warning: "5-10%", danger: "2.5-5%", critical: "<2.5%" },
+          { cat: "Asset Correlati", safe: ">12%", warning: "7-12%", danger: "3-7%", critical: "<3%" },
+          { cat: "Asset Decorrelati", safe: ">20%", warning: "12-20%", danger: "7-12%", critical: "<7%" }
+        ],
+        rationale: "Ho reso le soglie pi\u00f9 conservative sugli asset decorrelati perch\u00e9 la storia insegna (ETH -50% in 24h). Sui correlati e stablecoin il margine \u00e8 pi\u00f9 stretto, ma calibrato sui tail event reali."
+      },
+      validation: {
+        title: "Validazione su Posizioni Reali",
+        num: "07",
+        body: "Ho testato Sentinel sulle mie 6 posizioni leverage live e verificato ogni numero contro le UI dei protocolli. Il sistema vecchio aveva errori gravi su 3 posizioni su 6:",
+        positions: [
+          { asset: "stKESOL\u2192SOL", cat: "Correlati", ltv: 89.93, liq: 95.0, gap: 5.07, old: "DANGER", new: "DANGER", changed: false, source: "Loopscale UI" },
+          { asset: "USDG\u2192PYUSD", cat: "Stablecoin", ltv: 88.86, liq: 95.0, gap: 6.14, old: "SAFE", new: "WARNING", changed: true, source: "Kamino API" },
+          { asset: "JupSOL\u2192SOL", cat: "Correlati", ltv: 83.96, liq: 95.0, gap: 11.04, old: "WARNING", new: "WARNING", changed: false, source: "Loopscale UI" },
+          { asset: "JupSOL\u2192SOL", cat: "Correlati", ltv: 85.78, liq: 95.0, gap: 9.22, old: "WARNING", new: "WARNING", changed: false, source: "Loopscale UI" },
+          { asset: "ONyc\u2192USDC", cat: "Decorrelati", ltv: 74.58, liq: 90.0, gap: 15.42, old: "CRITICAL", new: "WARNING", changed: true, source: "Loopscale UI: Liq LTV 90%" },
+          { asset: "ONYC/USDC", cat: "Decorrelati", ltv: 70.75, liq: 86.3, gap: 15.55, old: "DANGER", new: "WARNING", changed: true, source: "Carrot UI: Liq Price $0.89" }
+        ],
+        analysis: [
+          "USDG\u2192PYUSD: il sistema vecchio lo vedeva SAFE (LTV 88.86% < soglia 90%). Gap reale di solo 6.14% \u2192 WARNING.",
+          "ONyc\u2192USDC: il sistema vecchio usava liq_ltv hardcoded 80% \u2192 gap 5.46% \u2192 CRITICAL. La liq_ltv reale (verificata su Loopscale UI) \u00e8 90% \u2192 gap 15.42% \u2192 WARNING. Stavamo per triggerare un repay d'emergenza su una posizione tranquilla.",
+          "ONYC/USDC: la formula additiva dava liq_ltv 88.8%. La formula corretta (divisione) d\u00e0 86.3%, confermata dal Liq Price su Carrot UI."
+        ]
+      },
+      params: {
+        title: "Parametri Oltre l'LTV",
+        num: "08",
+        body: "L'LTV da solo non basta. Sentinel controlla anche queste cose (calibrate sui crolli reali):",
+        items: [
+          { name: "Velocity LTV", desc: "Velocit\u00e0 di variazione dell'LTV tra check successivi. Soglia differenziata: 0.5% (stablecoin), 1.0% (correlati), 1.5% (decorrelati).", source: "Black Thursday: LTV di migliaia di posizioni \u00e8 salito di decine di punti in minuti." },
+          { name: "Depeg Monitoring", desc: "Deviazione dal peg per stablecoin. Warning a 0.5%, Danger a 2%, Critical a 5%.", source: "SVB: USDC -13% ($0.87). UST: -100%." },
+          { name: "Oracle Deviation", desc: "Differenza tra prezzo oracle on-chain e spot CEX. Danger se >1%.", source: "Black Thursday: Medianizer MakerDAO riportava $166 con ETH a $130." },
+          { name: "LST Depeg vs Stake Rate", desc: "Per asset correlati: deviazione tra prezzo di mercato e valore calcolato dallo stake pool.", source: "mSOL dic 2023: 68K mSOL venduti in 20 min." },
+          { name: "Pool Utilization", desc: "Utilizzo del pool di lending. Warning >85%, Danger >95%.", source: "Alta utilization = impossibilit\u00e0 di withdrawal." },
+          { name: "Network Congestion", desc: "Fee di priorit\u00e0 >5x la media segnala rischio di oracle delay.", source: "Black Thursday: gas Ethereum salito di un ordine di grandezza." }
+        ]
+      },
+      architecture: {
+        title: "Architettura dell'Agente",
+        num: "09",
+        body: "Sentinel \u00e8 un agente vero. Controlla le posizioni con intervalli dinamici: pi\u00f9 sei vicino alla liquidazione, pi\u00f9 spesso ti guarda. Collegato direttamente al dashboard LUX tramite lux_data.json.",
+        intervals: [
+          { level: "SAFE", stable: "30 min", corr: "15 min", decorr: "10 min" },
+          { level: "WARNING", stable: "10 min", corr: "5 min", decorr: "3 min" },
+          { level: "DANGER", stable: "2 min", corr: "1 min", decorr: "30 sec" },
+          { level: "CRITICAL", stable: "30 sec", corr: "15 sec", decorr: "5 sec" }
+        ],
+        alerts: "Alert Telegram con escalation reale: WARNING una volta, DANGER ogni 5 min, CRITICAL ogni 1 min con suono.",
+        pipeline: "Blockchain \u2192 API Protocolli \u2192 apy_scanner \u2192 Sentinel (classificazione gap-based) \u2192 lux_data.json \u2192 Dashboard LUX"
+      }
+    }
+  },
+
+  en: {
+    title: "SENTINEL",
+    subtitle: "Risk Engine \u2014 Methodology Report",
+    tagline: "How I built an agent that doesn't trust fixed LTV thresholds",
+    by: "\u03bb Forensics",
+    date: "March 2026",
+    toggle: "IT",
+    sections: {
+      problem: {
+        title: "The Problem",
+        num: "01",
+        body: "Most DeFi tools still use dumb fixed LTV thresholds. 88% LTV = \"safe\" everywhere.\n\nThis is simply wrong.\n\nA position at 88% on Aave V3 eMode stablecoin (liq at 97.5%) still has a comfortable 9.5% buffer. The same position on Kamino (liq at 95%) has only 6.1%. One is fine. The other is one depeg away from disaster.\n\nIt gets worse: every protocol defines \"health\" differently. Loopscale and Carrot report price distance to liquidation, not LTV gap. If you don't translate that number, your classification is wrong from the start.\n\nSentinel exists because I got tired of getting liquidated by tools that don't understand the difference between protocols.",
+        highlight: "Risk isn't where you are. It's how far you are from the edge."
+      },
+      research: {
+        title: "Data & Sources",
+        num: "02",
+        body: "I calibrated Sentinel on three concrete things:",
+        pillars: [
+          {
+            name: "Live Protocol Parameters",
+            items: [
+              "Aave V3 \u2014 eMode stablecoin: LTV up to 97%, liq 97.5%. ETH-correlated: 90-93%.",
+              "Kamino K-Lend \u2014 eMode LST/SOL: LTV 90%, liq 95%. JLP: LTV 67%, liq 80%.",
+              "Compound V3 \u2014 LTV 82.5%, liq 90%.",
+              "MakerDAO \u2014 minimum collateralization 150%."
+            ]
+          },
+          {
+            name: "Historical Liquidation Post-Mortems",
+            items: [
+              "MakerDAO Black Thursday (2020)",
+              "UST/LUNA Collapse (2022)",
+              "USDC SVB Depeg (2023)",
+              "stETH Depeg (2022)",
+              "mSOL Flash Depeg (2023)",
+              "USDT 3pool Depeg (2023)"
+            ]
+          },
+          {
+            name: "Professional Risk Management",
+            items: [
+              "Gauntlet, Chaos Labs, LlamaRisk",
+              "EEA DeFi Risk Assessment Framework"
+            ]
+          }
+        ]
+      },
+      history: {
+        title: "Lessons from History",
+        num: "03",
+        events: [
+          {
+            name: "BLACK THURSDAY",
+            date: "March 12, 2020",
+            protocol: "MakerDAO",
+            loss: "$8.32M",
+            description: "ETH crashes 50% in 24 hours. Ethereum congestion spikes gas by an order of magnitude. MakerDAO oracles stop updating \u2014 Medianizer reports $166 when ETH is at $130. When the oracle finally updates, thousands of CDPs are liquidated at once. A single actor exploits congestion to win 1,461 auctions with 0 DAI bids, walking away with 62,843 ETH for free.",
+            lessons: [
+              "Crash velocity matters more than absolute level",
+              "Oracle delay is systemic risk #1",
+              "Network congestion amplifies every vulnerability",
+              "Liquidators can fail under extreme stress"
+            ]
+          },
+          {
+            name: "SVB CRISIS",
+            date: "March 11, 2023",
+            protocol: "USDC / Aave / DeFi",
+            loss: "$24M Aave liquidations",
+            description: "Silicon Valley Bank fails. Circle reveals $3.3 billion in USDC reserves trapped. USDC drops to $0.87. DAI falls to $0.85 through contagion. Approximately 3,400 automatic liquidations hit Aave for $24M in collateral.",
+            lessons: [
+              "Depeg contagion is real: a depeg is never isolated",
+              "Stablecoin loops are not risk-free",
+              "Weekends = no fiat redemption = amplified depeg",
+              "Smaller market cap stablecoins \u2192 higher risk"
+            ]
+          },
+          {
+            name: "UST DEATH SPIRAL",
+            date: "May 2022",
+            protocol: "Terra/LUNA",
+            loss: ">$40B evaporated",
+            description: "The mint/burn algorithm between UST and LUNA enters a death spiral. Over $1 billion in liquidations on Anchor Protocol. UST goes from $1 to below $0.10 in days.",
+            lessons: [
+              "Algorithmic stablecoins without real collateral are fragile",
+              "Liquidation cascades create self-reinforcing feedback loops"
+            ]
+          },
+          {
+            name: "mSOL FLASH DEPEG",
+            date: "December 12, 2023",
+            protocol: "Marinade / Solana DeFi",
+            loss: "Temporary depeg",
+            description: "A single wallet swaps 68,536 mSOL for SOL in 9 transactions over 20 minutes. DEX liquidity insufficient to absorb the volume.",
+            lessons: [
+              "DEX liquidity is the real safety constraint for LSTs",
+              "A single whale can cause a depeg"
+            ]
+          }
+        ]
+      },
+      classification: {
+        title: "Classification System",
+        num: "04",
+        body: "Each position is automatically classified based on the assets involved. This determines the actual risk parameters applied.",
+        categories: [
+          { name: "STABLECOIN LOOP", icon: "\u25c6", examples: "USDC/USDT, DAI/USDC, USDG/PYUSD, sUSDe/USDC", risk: "Low in theory, but not zero. Primary risk: depeg of either side.", proto: "Aave eMode: Liq 97.5% | Kamino: Liq 95%", maxLev: "Up to 33x (Aave) / 10x (Kamino)" },
+          { name: "CORRELATED ASSETS", icon: "\u25c8", examples: "JupSOL/SOL, JitoSOL/SOL, stKESOL/SOL, wstETH/ETH", risk: "Low-medium. Strong but imperfect correlation.", proto: "Kamino eMode LST: Liq 95% | Aave ETH eMode: Liq 93%", maxLev: "Up to 10x" },
+          { name: "DECORRELATED ASSETS", icon: "\u25c7", examples: "SOL/USDC, WBTC/USDC, JLP/PYUSD, ONyc/USDC", risk: "High. No price correlation. Collateral crash = rapid liquidation.", proto: "Loopscale ONyc: Liq 90% | Carrot ONyc: Liq 86% | Standard: Liq 80%", maxLev: "2.9x-4x" }
+        ]
+      },
+      formula: {
+        title: "The Formula: Translating Health to LTV",
+        num: "05",
+        body: "Before calculating the gap, you need to correctly translate each protocol's data. This is the bug no other tool solves.",
+        why: "Every protocol defines \"health\" differently. Kamino returns Position LTV and Liquidation LTV directly. Loopscale and Carrot report the percentage PRICE distance to liquidation \u2014 not the LTV gap.\n\nIf you use health as an LTV gap (additive formula), you're wrong. The correct formula is a division:",
+        formulaText: "liq_ltv = ltv / (1 \u2212 health / 100)",
+        examples: [
+          { proto: "Kamino", input: "LTV 88.86%, Liq LTV 95%", calc: "Direct from API", result: "95.00%", match: true },
+          { proto: "Loopscale stKESOL", input: "LTV 89.93%, Health 5.33%", calc: "89.93 / (1\u22120.0533)", result: "94.99%", match: true },
+          { proto: "Loopscale ONyc", input: "LTV 74.58%, Health 17.14%", calc: "74.58 / (1\u22120.1714)", result: "90.01%", match: true },
+          { proto: "Carrot ONyc", input: "LTV 70.75%, Health 18%", calc: "70.75 / (1\u22120.18)", result: "86.28%", match: true },
+        ],
+        note: "All verified against protocol UIs with screenshots. The additive formula (ltv + health) would have given 88.8% for Carrot instead of 86.3%, and 91.7% for Loopscale ONyc instead of 90%."
+      },
+      gap: {
+        title: "Gap-Based Risk Scoring",
+        num: "06",
+        body: "I threw away absolute LTV thresholds and built everything on the gap: the real percentage distance between your current LTV and that specific protocol's correct liquidation threshold.",
+        why: "The gap normalizes risk: a 6% gap is dangerous whether you're at 89% with liq 95%, or at 91.5% with liq 97.5%. What matters is the distance to the edge, not the altitude you're walking at.",
+        thresholds: [
+          { cat: "Stablecoin Loop", safe: ">10%", warning: "5-10%", danger: "2.5-5%", critical: "<2.5%" },
+          { cat: "Correlated Assets", safe: ">12%", warning: "7-12%", danger: "3-7%", critical: "<3%" },
+          { cat: "Decorrelated Assets", safe: ">20%", warning: "12-20%", danger: "7-12%", critical: "<7%" }
+        ],
+        rationale: "I made thresholds more conservative for decorrelated assets because history demands it (ETH -50% in 24h). For correlated and stablecoin the margin is tighter, but calibrated on real tail events."
+      },
+      validation: {
+        title: "Real Position Validation",
+        num: "07",
+        body: "I tested Sentinel against my 6 live leveraged positions and verified every number against protocol UIs. The old system had serious errors on 3 out of 6 positions:",
+        positions: [
+          { asset: "stKESOL\u2192SOL", cat: "Correlated", ltv: 89.93, liq: 95.0, gap: 5.07, old: "DANGER", new: "DANGER", changed: false, source: "Loopscale UI" },
+          { asset: "USDG\u2192PYUSD", cat: "Stablecoin", ltv: 88.86, liq: 95.0, gap: 6.14, old: "SAFE", new: "WARNING", changed: true, source: "Kamino API" },
+          { asset: "JupSOL\u2192SOL", cat: "Correlated", ltv: 83.96, liq: 95.0, gap: 11.04, old: "WARNING", new: "WARNING", changed: false, source: "Loopscale UI" },
+          { asset: "JupSOL\u2192SOL", cat: "Correlated", ltv: 85.78, liq: 95.0, gap: 9.22, old: "WARNING", new: "WARNING", changed: false, source: "Loopscale UI" },
+          { asset: "ONyc\u2192USDC", cat: "Decorrelated", ltv: 74.58, liq: 90.0, gap: 15.42, old: "CRITICAL", new: "WARNING", changed: true, source: "Loopscale UI: Liq LTV 90%" },
+          { asset: "ONYC/USDC", cat: "Decorrelated", ltv: 70.75, liq: 86.3, gap: 15.55, old: "DANGER", new: "WARNING", changed: true, source: "Carrot UI: Liq Price $0.89" }
+        ],
+        analysis: [
+          "USDG\u2192PYUSD: old system said SAFE. Real gap of just 6.14% \u2192 WARNING.",
+          "ONyc\u2192USDC: old system used hardcoded liq_ltv 80% \u2192 gap 5.46% \u2192 CRITICAL. Real liq_ltv (verified on Loopscale UI) is 90% \u2192 gap 15.42% \u2192 WARNING. We nearly triggered an emergency repay on a comfortable position.",
+          "ONYC/USDC: additive formula gave liq_ltv 88.8%. Correct formula (division) gives 86.3%, confirmed by Liq Price on Carrot UI."
+        ]
+      },
+      params: {
+        title: "Parameters Beyond LTV",
+        num: "08",
+        body: "LTV alone isn't enough. Sentinel also monitors these (calibrated on real crashes):",
+        items: [
+          { name: "LTV Velocity", desc: "Rate of LTV change between checks. Differentiated threshold: 0.5% (stablecoin), 1.0% (correlated), 1.5% (decorrelated).", source: "Black Thursday: LTV of thousands of positions spiked by tens of points in minutes." },
+          { name: "Depeg Monitoring", desc: "Deviation from peg for stablecoins. Warning at 0.5%, Danger at 2%, Critical at 5%.", source: "SVB: USDC -13% ($0.87). UST: -100%." },
+          { name: "Oracle Deviation", desc: "Difference between on-chain oracle price and CEX spot. Danger if >1%.", source: "Black Thursday: MakerDAO Medianizer reported $166 with ETH at $130." },
+          { name: "LST Depeg vs Stake Rate", desc: "For correlated assets: deviation between market price and stake pool value.", source: "mSOL Dec 2023: 68K mSOL sold in 20 min." },
+          { name: "Pool Utilization", desc: "Lending pool utilization. Warning >85%, Danger >95%.", source: "High utilization = can't withdraw." },
+          { name: "Network Congestion", desc: "Priority fee >5x average signals oracle delay risk.", source: "Black Thursday: Ethereum gas rose by an order of magnitude." }
+        ]
+      },
+      architecture: {
+        title: "Agent Architecture",
+        num: "09",
+        body: "Sentinel is a real agent. It checks positions at dynamic intervals: the closer you are to liquidation, the more often it watches. Connected directly to the LUX dashboard via lux_data.json.",
+        intervals: [
+          { level: "SAFE", stable: "30 min", corr: "15 min", decorr: "10 min" },
+          { level: "WARNING", stable: "10 min", corr: "5 min", decorr: "3 min" },
+          { level: "DANGER", stable: "2 min", corr: "1 min", decorr: "30 sec" },
+          { level: "CRITICAL", stable: "30 sec", corr: "15 sec", decorr: "5 sec" }
+        ],
+        alerts: "Telegram alerts with real escalation: WARNING once, DANGER every 5 min, CRITICAL every 1 min with sound.",
+        pipeline: "Blockchain \u2192 Protocol APIs \u2192 apy_scanner \u2192 Sentinel (gap-based classification) \u2192 lux_data.json \u2192 LUX Dashboard"
+      }
+    }
+  }
+};
+
+const levelColors = { SAFE: "#00d4aa", WARNING: "#e8b830", DANGER: "#e8612d", CRITICAL: "#e83030" };
+const levelEmoji = { SAFE: "\u2705", WARNING: "\u26a0\ufe0f", DANGER: "\ud83d\udd34", CRITICAL: "\ud83d\udea8" };
+
+function Section({ num, title, children, accent = "#c8a44e" }) {
+  return (
+    <section style={{ marginBottom: 56, position: "relative" }}>
+      <div style={{ display: "flex", alignItems: "baseline", gap: 14, marginBottom: 20 }}>
+        <span style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 42, fontWeight: 300, color: accent, lineHeight: 1, opacity: 0.5 }}>{num}</span>
+        <h2 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 26, fontWeight: 600, margin: 0, color: "#e8e4dc", letterSpacing: "0.02em" }}>{title}</h2>
+      </div>
+      {children}
+    </section>
+  );
+}
+
+const App = function SentinelReport() {
+  const [lang, setLang] = useState("en");
+  const t = T[lang];
+  const s = t.sections;
+
+  return (
+    <div style={{
+      background: "#13121a",
+      color: "#c5c0b8",
+      minHeight: "100vh",
+      fontFamily: "'Source Serif 4', 'Georgia', serif",
+      fontSize: 14.5,
+      lineHeight: 1.75,
+      position: "relative",
+    }}>
+      <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Source+Serif+4:ital,wght@0,400;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+      <div style={{ position: "fixed", inset: 0, background: "radial-gradient(ellipse at 20% 0%, rgba(200,164,78,0.03) 0%, transparent 60%), radial-gradient(ellipse at 80% 100%, rgba(232,97,45,0.02) 0%, transparent 50%)", pointerEvents: "none", zIndex: 0 }} />
+
+      <div style={{ maxWidth: 760, margin: "0 auto", padding: "48px 28px 80px", position: "relative", zIndex: 1 }}>
+
+        <button onClick={() => setLang(lang === "it" ? "en" : "it")} style={{
+          position: "fixed", top: 20, right: 20, zIndex: 100,
+          background: "rgba(200,164,78,0.12)", border: "1px solid rgba(200,164,78,0.3)",
+          color: "#c8a44e", padding: "8px 18px", borderRadius: 4, cursor: "pointer",
+          fontFamily: "'JetBrains Mono', monospace", fontSize: 12, fontWeight: 600,
+          letterSpacing: "0.15em", backdropFilter: "blur(10px)",
+        }}>
+          {t.toggle}
+        </button>
+
+        <header style={{ marginBottom: 64, borderBottom: "1px solid rgba(200,164,78,0.15)", paddingBottom: 40 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 20 }}>
+            <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 11, color: "#c8a44e", letterSpacing: "0.2em", fontWeight: 600 }}>{t.by}</span>
+            <span style={{ width: 40, height: 1, background: "rgba(200,164,78,0.3)", display: "inline-block" }} />
+            <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 11, color: "rgba(200,164,78,0.5)", letterSpacing: "0.1em" }}>{t.date}</span>
+          </div>
+          <h1 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 52, fontWeight: 300, margin: "0 0 4px", color: "#e8e4dc", letterSpacing: "0.12em" }}>{t.title}</h1>
+          <p style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 12, color: "rgba(200,164,78,0.7)", margin: "0 0 20px", letterSpacing: "0.05em" }}>{t.subtitle}</p>
+          <p style={{ fontSize: 16, color: "#9a9590", margin: 0, maxWidth: 600, fontStyle: "italic" }}>{t.tagline}</p>
+        </header>
+
+        {/* 01 — Problem */}
+        <Section num={s.problem.num} title={s.problem.title}>
+          <p style={{ whiteSpace: "pre-line", margin: "0 0 24px" }}>{s.problem.body}</p>
+          <blockquote style={{ margin: 0, padding: "20px 28px", borderLeft: "3px solid #c8a44e", background: "rgba(200,164,78,0.05)", borderRadius: "0 6px 6px 0", fontFamily: "'Cormorant Garamond', serif", fontSize: 20, fontStyle: "italic", fontWeight: 500, color: "#e8e4dc" }}>
+            {s.problem.highlight}
+          </blockquote>
+        </Section>
+
+        {/* 02 — Research */}
+        <Section num={s.research.num} title={s.research.title}>
+          <p style={{ margin: "0 0 24px" }}>{s.research.body}</p>
+          {s.research.pillars.map((p, i) => (
+            <div key={i} style={{ marginBottom: 28 }}>
+              <h4 style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 11, letterSpacing: "0.12em", color: "#c8a44e", margin: "0 0 12px", fontWeight: 600 }}>{p.name.toUpperCase()}</h4>
+              {p.items.map((item, j) => (
+                <div key={j} style={{ paddingLeft: 16, borderLeft: "1px solid rgba(200,164,78,0.12)", marginBottom: 10, fontSize: 13, color: "#9a9590" }}>{item}</div>
+              ))}
+            </div>
+          ))}
+        </Section>
+
+        {/* 03 — History */}
+        <Section num={s.history.num} title={s.history.title} accent="#e8612d">
+          {s.history.events.map((ev, i) => (
+            <div key={i} style={{ marginBottom: 36, padding: "24px 28px", background: "rgba(232,97,45,0.03)", border: "1px solid rgba(232,97,45,0.1)", borderRadius: 8 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 6, flexWrap: "wrap", gap: 8 }}>
+                <h4 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 20, fontWeight: 700, margin: 0, color: "#e8e4dc" }}>{ev.name}</h4>
+                <div style={{ display: "flex", gap: 16, fontSize: 11, fontFamily: "'JetBrains Mono', monospace" }}>
+                  <span style={{ color: "rgba(200,164,78,0.6)" }}>{ev.date}</span>
+                  <span style={{ color: "rgba(232,97,45,0.7)" }}>{ev.protocol}</span>
+                  <span style={{ color: "#e83030", fontWeight: 600 }}>{ev.loss}</span>
+                </div>
+              </div>
+              <p style={{ margin: "12px 0 16px", fontSize: 13.5, color: "#9a9590" }}>{ev.description}</p>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                {ev.lessons.map((l, j) => (
+                  <span key={j} style={{ fontSize: 11, padding: "5px 12px", background: "rgba(200,164,78,0.08)", border: "1px solid rgba(200,164,78,0.15)", borderRadius: 3, color: "#c8a44e" }}>{l}</span>
+                ))}
+              </div>
+            </div>
+          ))}
+        </Section>
+
+        {/* 04 — Classification */}
+        <Section num={s.classification.num} title={s.classification.title}>
+          <p style={{ margin: "0 0 24px" }}>{s.classification.body}</p>
+          <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+            {s.classification.categories.map((c, i) => (
+              <div key={i} style={{ padding: "20px 24px", background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 8 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
+                  <span style={{ fontSize: 18, color: "#c8a44e" }}>{c.icon}</span>
+                  <h4 style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 13, fontWeight: 600, margin: 0, color: "#e8e4dc", letterSpacing: "0.08em" }}>{c.name}</h4>
+                </div>
+                <p style={{ fontSize: 12, color: "rgba(200,164,78,0.6)", margin: "0 0 6px", fontFamily: "'JetBrains Mono', monospace" }}>{c.examples}</p>
+                <p style={{ fontSize: 13, margin: "0 0 8px" }}>{c.risk}</p>
+                <div style={{ display: "flex", gap: 20, fontSize: 11, color: "#9a9590", fontFamily: "'JetBrains Mono', monospace", flexWrap: "wrap" }}>
+                  <span>{c.proto}</span>
+                  <span style={{ color: "#c8a44e" }}>{c.maxLev}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </Section>
+
+        {/* 05 — Formula */}
+        <Section num={s.formula.num} title={s.formula.title} accent="#00d4aa">
+          <p style={{ margin: "0 0 16px" }}>{s.formula.body}</p>
+          <p style={{ whiteSpace: "pre-line", margin: "0 0 24px", color: "#9a9590" }}>{s.formula.why}</p>
+          <div style={{ margin: "0 0 24px", padding: "20px 28px", background: "rgba(0,212,170,0.05)", border: "1px solid rgba(0,212,170,0.15)", borderRadius: 8, textAlign: "center" }}>
+            <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 18, fontWeight: 600, color: "#00d4aa", letterSpacing: "0.02em" }}>{s.formula.formulaText}</span>
+          </div>
+          <div style={{ overflowX: "auto", marginBottom: 16 }}>
+            <table style={{ width: "100%", borderCollapse: "collapse", fontFamily: "'JetBrains Mono', monospace", fontSize: 12 }}>
+              <thead>
+                <tr>
+                  {["Protocol", "Input", "Calculation", "Result", ""].map(h => (
+                    <th key={h} style={{ textAlign: "left", padding: "10px 12px", borderBottom: "1px solid rgba(200,164,78,0.2)", color: "#c8a44e", fontSize: 10, letterSpacing: "0.1em" }}>{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {s.formula.examples.map((ex, i) => (
+                  <tr key={i} style={{ borderBottom: "1px solid rgba(255,255,255,0.04)" }}>
+                    <td style={{ padding: "10px 12px", color: "#e8e4dc", fontWeight: 600 }}>{ex.proto}</td>
+                    <td style={{ padding: "10px 12px", color: "#9a9590", fontSize: 11 }}>{ex.input}</td>
+                    <td style={{ padding: "10px 12px", color: "#9a9590", fontSize: 11 }}>{ex.calc}</td>
+                    <td style={{ padding: "10px 12px", color: "#00d4aa", fontWeight: 600 }}>{ex.result}</td>
+                    <td style={{ padding: "10px 12px", color: "#00d4aa" }}>{ex.match ? "\u2705" : "\u274c"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p style={{ fontSize: 12, color: "rgba(200,164,78,0.5)", fontStyle: "italic" }}>{s.formula.note}</p>
+        </Section>
+
+        {/* 06 — Gap Based */}
+        <Section num={s.gap.num} title={s.gap.title}>
+          <p style={{ margin: "0 0 20px" }}>{s.gap.body}</p>
+          <p style={{ margin: "0 0 28px", color: "#9a9590" }}>{s.gap.why}</p>
+          <div style={{ overflowX: "auto", marginBottom: 24 }}>
+            <table style={{ width: "100%", borderCollapse: "collapse", fontFamily: "'JetBrains Mono', monospace", fontSize: 12 }}>
+              <thead>
+                <tr>
+                  <th style={{ textAlign: "left", padding: "10px 14px", borderBottom: "1px solid rgba(200,164,78,0.2)", color: "#c8a44e", fontSize: 10, letterSpacing: "0.1em" }}>CATEGORY</th>
+                  {["SAFE", "WARNING", "DANGER", "CRITICAL"].map(l => (
+                    <th key={l} style={{ textAlign: "center", padding: "10px 14px", borderBottom: "1px solid rgba(200,164,78,0.2)", color: levelColors[l], fontSize: 10, letterSpacing: "0.1em" }}>{l}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {s.gap.thresholds.map((row, i) => (
+                  <tr key={i} style={{ borderBottom: "1px solid rgba(255,255,255,0.04)" }}>
+                    <td style={{ padding: "12px 14px", color: "#e8e4dc", fontWeight: 600, fontSize: 11 }}>{row.cat}</td>
+                    <td style={{ textAlign: "center", padding: "12px 14px", color: levelColors.SAFE }}>{row.safe}</td>
+                    <td style={{ textAlign: "center", padding: "12px 14px", color: levelColors.WARNING }}>{row.warning}</td>
+                    <td style={{ textAlign: "center", padding: "12px 14px", color: levelColors.DANGER }}>{row.danger}</td>
+                    <td style={{ textAlign: "center", padding: "12px 14px", color: levelColors.CRITICAL }}>{row.critical}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p style={{ fontSize: 13, color: "#9a9590" }}>{s.gap.rationale}</p>
+        </Section>
+
+        {/* 07 — Validation */}
+        <Section num={s.validation.num} title={s.validation.title} accent="#e8b830">
+          <p style={{ margin: "0 0 20px" }}>{s.validation.body}</p>
+          <div style={{ overflowX: "auto", marginBottom: 24 }}>
+            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}>
+              <thead>
+                <tr style={{ borderBottom: "1px solid rgba(200,164,78,0.2)" }}>
+                  {["Asset", "Cat", "LTV", "Liq", "Gap", "Before", "After", "Source"].map(h => (
+                    <th key={h} style={{ textAlign: "left", padding: "10px 10px", fontFamily: "'JetBrains Mono', monospace", fontSize: 10, letterSpacing: "0.08em", color: "#c8a44e" }}>{h.toUpperCase()}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {s.validation.positions.map((p, i) => (
+                  <tr key={i} style={{ borderBottom: "1px solid rgba(255,255,255,0.04)", background: p.changed ? "rgba(232,184,48,0.06)" : "transparent" }}>
+                    <td style={{ padding: "10px 10px", fontFamily: "'JetBrains Mono', monospace", fontWeight: 600, color: "#e8e4dc", fontSize: 11 }}>{p.asset}</td>
+                    <td style={{ padding: "10px 10px", fontSize: 10, color: "#9a9590" }}>{p.cat}</td>
+                    <td style={{ padding: "10px 10px", fontFamily: "'JetBrains Mono', monospace", fontSize: 11 }}>{p.ltv}%</td>
+                    <td style={{ padding: "10px 10px", fontFamily: "'JetBrains Mono', monospace", fontSize: 11 }}>{p.liq}%</td>
+                    <td style={{ padding: "10px 10px", fontFamily: "'JetBrains Mono', monospace", fontSize: 11, color: p.gap < 7 ? "#e83030" : p.gap < 12 ? "#e8b830" : "#00d4aa", fontWeight: 600 }}>{p.gap.toFixed(2)}%</td>
+                    <td style={{ padding: "10px 10px" }}>
+                      <span style={{ fontSize: 10, padding: "3px 7px", borderRadius: 3, background: levelColors[p.old] + "15", color: levelColors[p.old], fontFamily: "'JetBrains Mono', monospace" }}>{levelEmoji[p.old]} {p.old}</span>
+                    </td>
+                    <td style={{ padding: "10px 10px" }}>
+                      <span style={{ fontSize: 10, padding: "3px 7px", borderRadius: 3, background: levelColors[p.new] + "15", color: levelColors[p.new], fontFamily: "'JetBrains Mono', monospace", fontWeight: p.changed ? 700 : 400 }}>
+                        {levelEmoji[p.new]} {p.new}{p.changed ? " \u2190" : ""}
+                      </span>
+                    </td>
+                    <td style={{ padding: "10px 10px", fontSize: 10, color: "rgba(200,164,78,0.5)", fontFamily: "'JetBrains Mono', monospace" }}>{p.source}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {s.validation.analysis.map((a, i) => (
+            <div key={i} style={{ paddingLeft: 16, borderLeft: "2px solid rgba(232,184,48,0.3)", marginBottom: 14, fontSize: 13, color: "#9a9590" }}>{a}</div>
+          ))}
+        </Section>
+
+        {/* 08 — Extra params */}
+        <Section num={s.params.num} title={s.params.title}>
+          <p style={{ margin: "0 0 24px" }}>{s.params.body}</p>
+          {s.params.items.map((item, i) => (
+            <div key={i} style={{ marginBottom: 20, padding: "18px 22px", background: "rgba(255,255,255,0.015)", borderRadius: 6, borderLeft: "2px solid rgba(200,164,78,0.2)" }}>
+              <h5 style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 12, fontWeight: 600, color: "#e8e4dc", margin: "0 0 6px", letterSpacing: "0.04em" }}>{item.name}</h5>
+              <p style={{ margin: "0 0 8px", fontSize: 13 }}>{item.desc}</p>
+              <p style={{ margin: 0, fontSize: 11, color: "rgba(200,164,78,0.5)", fontFamily: "'JetBrains Mono', monospace" }}>{"\u27d0"} {item.source}</p>
+            </div>
+          ))}
+        </Section>
+
+        {/* 09 — Architecture */}
+        <Section num={s.architecture.num} title={s.architecture.title}>
+          <p style={{ margin: "0 0 24px" }}>{s.architecture.body}</p>
+          <div style={{ overflowX: "auto", marginBottom: 20 }}>
+            <table style={{ width: "100%", borderCollapse: "collapse", fontFamily: "'JetBrains Mono', monospace", fontSize: 12 }}>
+              <thead>
+                <tr style={{ borderBottom: "1px solid rgba(200,164,78,0.2)" }}>
+                  <th style={{ textAlign: "left", padding: "10px 14px", color: "#c8a44e", fontSize: 10, letterSpacing: "0.1em" }}>LEVEL</th>
+                  <th style={{ textAlign: "center", padding: "10px 14px", color: "#c8a44e", fontSize: 10, letterSpacing: "0.1em" }}>STABLECOIN</th>
+                  <th style={{ textAlign: "center", padding: "10px 14px", color: "#c8a44e", fontSize: 10, letterSpacing: "0.1em" }}>CORRELATED</th>
+                  <th style={{ textAlign: "center", padding: "10px 14px", color: "#c8a44e", fontSize: 10, letterSpacing: "0.1em" }}>DECORRELATED</th>
+                </tr>
+              </thead>
+              <tbody>
+                {s.architecture.intervals.map((row, i) => (
+                  <tr key={i} style={{ borderBottom: "1px solid rgba(255,255,255,0.04)" }}>
+                    <td style={{ padding: "12px 14px", color: levelColors[row.level], fontWeight: 600 }}>{levelEmoji[row.level]} {row.level}</td>
+                    <td style={{ textAlign: "center", padding: "12px 14px" }}>{row.stable}</td>
+                    <td style={{ textAlign: "center", padding: "12px 14px" }}>{row.corr}</td>
+                    <td style={{ textAlign: "center", padding: "12px 14px" }}>{row.decorr}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p style={{ fontSize: 13, color: "#9a9590", marginBottom: 16 }}>{s.architecture.alerts}</p>
+          <div style={{ padding: "14px 20px", background: "rgba(0,212,170,0.04)", border: "1px solid rgba(0,212,170,0.12)", borderRadius: 8 }}>
+            <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 11, color: "#00d4aa", letterSpacing: "0.02em" }}>{s.architecture.pipeline}</span>
+          </div>
+        </Section>
+
+        <footer style={{ borderTop: "1px solid rgba(200,164,78,0.12)", paddingTop: 28, textAlign: "center" }}>
+          <p style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 18, fontWeight: 300, color: "rgba(200,164,78,0.5)", margin: "0 0 8px", letterSpacing: "0.1em" }}>{"\u03bb"} Forensics</p>
+          <p style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 10, color: "rgba(200,164,78,0.25)", letterSpacing: "0.08em" }}>on-chain truth, no spin</p>
+        </footer>
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(App));
+</script>
+</body>
+</html>
