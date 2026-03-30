@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Thread Assistant Architecture</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#050505;color:#eaecf0;font-family:'Space Grotesk',system-ui,sans-serif;min-height:100vh;padding:40px;overflow-x:hidden}
+:root{--cyan:#00dcff;--amber:#f59e0b;--purple:#9945ff;--green:#10b981;--red:#ff4444;--surface:rgba(255,255,255,0.025);--border:rgba(255,255,255,0.07);--muted:#6b7280}
+
+/* Title */
+.title{text-align:center;margin-bottom:48px}
+.title h1{font-family:'JetBrains Mono',monospace;font-size:28px;letter-spacing:.15em;color:var(--cyan);text-shadow:0 0 30px rgba(0,220,255,0.4);margin-bottom:8px}
+.title p{font-size:14px;color:var(--muted);letter-spacing:.05em}
+
+/* Section headers */
+.section-label{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.12em;color:var(--cyan);margin-bottom:16px;opacity:0.6;text-transform:uppercase}
+
+/* Agent ecosystem */
+.ecosystem{display:flex;gap:20px;justify-content:center;margin-bottom:16px;flex-wrap:wrap}
+.agent-box{flex:1;min-width:220px;max-width:320px;padding:20px 24px;background:var(--surface);border:1px solid var(--border);position:relative}
+.agent-box.active{border-color:rgba(0,220,255,0.4);box-shadow:0 0 20px rgba(0,220,255,0.1),inset 0 0 20px rgba(0,220,255,0.03)}
+.agent-icon{font-size:24px;margin-bottom:8px}
+.agent-name{font-family:'JetBrains Mono',monospace;font-size:14px;font-weight:700;letter-spacing:.08em;margin-bottom:4px}
+.agent-role{font-size:12px;color:rgba(255,255,255,0.7);margin-bottom:4px}
+.agent-detail{font-size:10px;color:var(--muted);font-family:'JetBrains Mono',monospace}
+
+/* Data layer connector */
+.connector{text-align:center;margin-bottom:40px;position:relative}
+.connector::before{content:'';position:absolute;top:-16px;left:50%;transform:translateX(-50%);width:60%;height:1px;border-top:1px dashed rgba(0,220,255,0.2)}
+.connector-label{display:inline-block;padding:6px 20px;background:rgba(0,220,255,0.05);border:1px solid rgba(0,220,255,0.15);font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--cyan);letter-spacing:.05em}
+.connector-dots{position:relative;height:20px}
+.connector-dots::before,.connector-dots::after{content:'';position:absolute;top:0;width:1px;height:20px;border-left:1px dashed rgba(0,220,255,0.15)}
+.connector-dots::before{left:25%}
+.connector-dots::after{right:25%}
+
+/* Sandwich flow */
+.sandwich{display:flex;gap:0;align-items:stretch;margin-bottom:48px;flex-wrap:wrap;justify-content:center}
+.step{flex:1;min-width:260px;max-width:340px;padding:24px;position:relative}
+.step.grok{background:rgba(245,158,11,0.06);border:1px solid rgba(245,158,11,0.2)}
+.step.claude{background:rgba(153,69,255,0.06);border:1px solid rgba(153,69,255,0.2)}
+.step-number{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.1em;margin-bottom:12px;opacity:0.5}
+.step.grok .step-number{color:var(--amber)}
+.step.claude .step-number{color:var(--purple)}
+.step-icon{font-size:20px;margin-bottom:8px}
+.step-title{font-family:'JetBrains Mono',monospace;font-size:15px;font-weight:700;letter-spacing:.06em;margin-bottom:12px}
+.step.grok .step-title{color:var(--amber)}
+.step.claude .step-title{color:var(--purple)}
+.step-items{list-style:none;font-size:12px;line-height:2;color:rgba(255,255,255,0.7)}
+.step-items li::before{content:'>';margin-right:8px;font-family:'JetBrains Mono',monospace;opacity:0.4}
+.step.grok .step-items li::before{color:var(--amber)}
+.step.claude .step-items li::before{color:var(--purple)}
+
+/* Arrow between steps */
+.arrow{display:flex;align-items:center;justify-content:center;min-width:80px;flex-shrink:0}
+.arrow-inner{display:flex;flex-direction:column;align-items:center;gap:4px}
+.arrow-line{width:60px;height:2px;position:relative}
+.arrow-line::before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,220,255,0.1),rgba(0,220,255,0.6))}
+.arrow-line::after{content:'';position:absolute;right:-6px;top:-4px;border:5px solid transparent;border-left:8px solid var(--cyan)}
+.arrow-label{font-family:'JetBrains Mono',monospace;font-size:9px;color:rgba(0,220,255,0.5);letter-spacing:.05em;white-space:nowrap}
+
+/* 5 Modes */
+.modes{display:flex;gap:12px;margin-bottom:48px;flex-wrap:wrap;justify-content:center}
+.mode-card{flex:1;min-width:170px;max-width:200px;padding:16px;background:var(--surface);border:1px solid var(--border);transition:border-color 0.2s}
+.mode-card:hover{border-color:rgba(0,220,255,0.3)}
+.mode-num{font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--cyan);letter-spacing:.1em;margin-bottom:6px;opacity:0.5}
+.mode-name{font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600;margin-bottom:6px;color:var(--cyan)}
+.mode-desc{font-size:11px;color:var(--muted);line-height:1.5}
+
+/* Bottom row */
+.bottom{display:flex;gap:40px;flex-wrap:wrap}
+.bottom-col{flex:1;min-width:280px}
+.bottom-col h3{font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:.1em;margin-bottom:16px;display:flex;align-items:center;gap:8px}
+.bottom-col h3 .dot{width:8px;height:8px;border-radius:50%}
+
+.data-item{display:flex;align-items:flex-start;gap:12px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,0.03)}
+.data-dot{width:6px;height:6px;border-radius:50%;margin-top:5px;flex-shrink:0}
+.data-dot.green{background:var(--green);box-shadow:0 0 6px rgba(16,185,129,0.5)}
+.data-dot.cyan{background:var(--cyan);box-shadow:0 0 6px rgba(0,220,255,0.5)}
+.data-name{font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600;color:rgba(255,255,255,0.85);margin-bottom:2px}
+.data-desc{font-size:11px;color:var(--muted)}
+
+/* Output package */
+.package-box{margin-top:24px;padding:16px;background:rgba(0,220,255,0.03);border:1px solid rgba(0,220,255,0.1);font-family:'JetBrains Mono',monospace;font-size:10px;color:rgba(0,220,255,0.6);line-height:1.8;white-space:pre-wrap}
+
+/* Dashboard integration */
+.dashboard-section{margin-top:48px;padding:24px;background:var(--surface);border:1px solid var(--border)}
+.dashboard-section h3{font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:.1em;color:var(--cyan);margin-bottom:16px}
+.dashboard-features{display:flex;gap:16px;flex-wrap:wrap}
+.dash-feature{flex:1;min-width:200px;padding:12px 16px;background:rgba(0,0,0,0.3);border-left:2px solid var(--cyan)}
+.dash-feature-title{font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:600;margin-bottom:4px;color:rgba(255,255,255,0.8)}
+.dash-feature-desc{font-size:10px;color:var(--muted);line-height:1.5}
+
+/* Flow indicator line */
+.flow-line{height:1px;background:linear-gradient(90deg,transparent,rgba(0,220,255,0.15),transparent);margin:32px 0}
+
+/* Responsive */
+@media(max-width:900px){
+  .sandwich{flex-direction:column;align-items:center}
+  .arrow{transform:rotate(90deg);min-width:auto;min-height:60px}
+}
+</style>
+</head>
+<body>
+
+<!-- TITLE -->
+<div class="title">
+  <h1>THREAD ASSISTANT</h1>
+  <p>Intelligence-to-Content Pipeline &mdash; Agent #3 in LUX System</p>
+</div>
+
+<!-- AGENT ECOSYSTEM -->
+<div class="section-label">LUX Agent Ecosystem</div>
+<div class="ecosystem">
+  <div class="agent-box">
+    <div class="agent-icon">&#x1F6E1;</div>
+    <div class="agent-name">SENTINEL</div>
+    <div class="agent-role">Post-Entry Risk Monitor</div>
+    <div class="agent-detail">gap-based LTV monitoring &middot; dynamic intervals</div>
+  </div>
+  <div class="agent-box">
+    <div class="agent-icon">&#x1F4E1;</div>
+    <div class="agent-name">PROTOCOL RADAR</div>
+    <div class="agent-role">Pre-Entry Discovery</div>
+    <div class="agent-detail">risk scoring &middot; airdrop detection &middot; ROI calc</div>
+  </div>
+  <div class="agent-box active">
+    <div class="agent-icon">&#x1F9F5;</div>
+    <div class="agent-name">THREAD ASSISTANT</div>
+    <div class="agent-role">Content Pipeline</div>
+    <div class="agent-detail">data + news &rarr; publishable content</div>
+  </div>
+</div>
+
+<!-- CONNECTOR -->
+<div class="connector">
+  <div class="connector-dots"></div>
+  <div class="connector-label">apy_scanner.py &mdash; shared data layer</div>
+</div>
+
+<!-- SANDWICH FLOW -->
+<div class="section-label">The Sandwich Flow &mdash; Grok &rarr; Claude &rarr; Grok</div>
+<div class="sandwich">
+  <!-- STEP 1 -->
+  <div class="step grok">
+    <div class="step-number">STEP 1</div>
+    <div class="step-icon">&#x1F50D;</div>
+    <div class="step-title">GROK &mdash; RESEARCH</div>
+    <ul class="step-items">
+      <li>X/Twitter scraping by keywords</li>
+      <li>News discovery &amp; sentiment</li>
+      <li>File/repo content reading</li>
+      <li>Comment context analysis</li>
+    </ul>
+  </div>
+
+  <!-- ARROW 1 -->
+  <div class="arrow">
+    <div class="arrow-inner">
+      <div class="arrow-line"></div>
+      <div class="arrow-label">raw material</div>
+    </div>
+  </div>
+
+  <!-- STEP 2 -->
+  <div class="step claude">
+    <div class="step-number">STEP 2</div>
+    <div class="step-icon">&#x1F9E0;</div>
+    <div class="step-title">CLAUDE &mdash; ANALYSIS</div>
+    <ul class="step-items">
+      <li>Cross-ref with on-chain data</li>
+      <li>Verify numbers vs lux_data.json</li>
+      <li>Structure: hook &rarr; insight &rarr; data &rarr; CTA</li>
+      <li>Assign media from registry</li>
+      <li>Score relevance (1-10)</li>
+    </ul>
+  </div>
+
+  <!-- ARROW 2 -->
+  <div class="arrow">
+    <div class="arrow-inner">
+      <div class="arrow-line"></div>
+      <div class="arrow-label">structured content</div>
+    </div>
+  </div>
+
+  <!-- STEP 3 -->
+  <div class="step grok">
+    <div class="step-number">STEP 3</div>
+    <div class="step-icon">&#x270D;</div>
+    <div class="step-title">GROK &mdash; WRITING</div>
+    <ul class="step-items">
+      <li>Apply &lambda; Forensics personality</li>
+      <li>Platform adaptation (X / LinkedIn / YouTube)</li>
+      <li>Integrate X citations from Step 1</li>
+      <li>Output: complete operational package</li>
+    </ul>
+  </div>
+</div>
+
+<div class="flow-line"></div>
+
+<!-- 5 MODES -->
+<div class="section-label">5 Operating Modes</div>
+<div class="modes">
+  <div class="mode-card">
+    <div class="mode-num">MODE 1</div>
+    <div class="mode-name">reactive_news</div>
+    <div class="mode-desc">Auto morning scan. Grok scrapes X, Claude scores &ge;7 &rarr; draft post + Telegram alert</div>
+  </div>
+  <div class="mode-card">
+    <div class="mode-num">MODE 2</div>
+    <div class="mode-name">portfolio_report</div>
+    <div class="mode-desc">Monthly report from yield_history. Winners, losers, risk notes, outlook</div>
+  </div>
+  <div class="mode-card">
+    <div class="mode-num">MODE 3</div>
+    <div class="mode-name">repo_publish</div>
+    <div class="mode-desc">Topic/file &rarr; 6-tweet thread + LinkedIn post + YouTube script</div>
+  </div>
+  <div class="mode-card">
+    <div class="mode-num">MODE 4</div>
+    <div class="mode-name">reply_engine</div>
+    <div class="mode-desc">Comment analysis. 2 reply strategies: safe/professional vs bold/provocative</div>
+  </div>
+  <div class="mode-card">
+    <div class="mode-num">MODE 5</div>
+    <div class="mode-name">session_recap</div>
+    <div class="mode-desc">Building in public. What was built, discovered, decided, next steps</div>
+  </div>
+</div>
+
+<div class="flow-line"></div>
+
+<!-- BOTTOM: DATA SOURCES + OUTPUTS -->
+<div class="bottom">
+  <!-- DATA SOURCES -->
+  <div class="bottom-col">
+    <h3><span class="dot" style="background:var(--green);box-shadow:0 0 8px rgba(16,185,129,0.5)"></span> DATA SOURCES</h3>
+    <div class="data-item">
+      <div class="data-dot green"></div>
+      <div><div class="data-name">lux_data.json</div><div class="data-desc">Positions, LTV, gap, health &mdash; SOURCE OF TRUTH for all agents</div></div>
+    </div>
+    <div class="data-item">
+      <div class="data-dot green"></div>
+      <div><div class="data-name">yield_history.json</div><div class="data-desc">34 days of daily P&amp;L, by_protocol breakdown, ROI metrics</div></div>
+    </div>
+    <div class="data-item">
+      <div class="data-dot green"></div>
+      <div><div class="data-name">sentinel_state.json</div><div class="data-desc">Alert history, risk levels, last check timestamps</div></div>
+    </div>
+    <div class="data-item">
+      <div class="data-dot green"></div>
+      <div><div class="data-name">media_registry.json</div><div class="data-desc">8 visual assets with tags for automatic media selection</div></div>
+    </div>
+    <div class="data-item">
+      <div class="data-dot green"></div>
+      <div><div class="data-name">lux_personality.md</div><div class="data-desc">&lambda; Forensics tone: sarcastico, analitico, dati al decimale</div></div>
+    </div>
+    <div class="data-item">
+      <div class="data-dot green"></div>
+      <div><div class="data-name">config.json</div><div class="data-desc">Wallets, news keywords, thresholds, schedule</div></div>
+    </div>
+  </div>
+
+  <!-- OUTPUTS -->
+  <div class="bottom-col">
+    <h3><span class="dot" style="background:var(--cyan);box-shadow:0 0 8px rgba(0,220,255,0.5)"></span> OUTPUT DESTINATIONS</h3>
+    <div class="data-item">
+      <div class="data-dot cyan"></div>
+      <div><div class="data-name">thread_output.json</div><div class="data-desc">Full operational package with tweets, LinkedIn, YouTube, checklist</div></div>
+    </div>
+    <div class="data-item">
+      <div class="data-dot cyan"></div>
+      <div><div class="data-name">lux_data.json[content]</div><div class="data-desc">Drafts array &rarr; LUX Dashboard Content tab (last 20)</div></div>
+    </div>
+    <div class="data-item">
+      <div class="data-dot cyan"></div>
+      <div><div class="data-name">Telegram</div><div class="data-desc">Alert preview + draft notification via send_telegram()</div></div>
+    </div>
+    <div class="data-item">
+      <div class="data-dot cyan"></div>
+      <div><div class="data-name">LUX Dashboard</div><div class="data-desc">Content tab: draft cards, platform badges, live chat edit, Apply button</div></div>
+    </div>
+
+    <!-- Output package structure -->
+    <div class="package-box">{
+  mode: "repo_publish",
+  topic: "sentinel",
+  platforms: {
+    x_thread:  { tweets: [{index, text, media}] },
+    linkedin:  { text: "..." },
+    youtube:   { sections: [{time, type, text}] }
+  },
+  checklist: ["...", "..."]
+}</div>
+  </div>
+</div>
+
+<div class="flow-line"></div>
+
+<!-- DASHBOARD INTEGRATION -->
+<div class="dashboard-section">
+  <h3>&#x1F4CA; DASHBOARD INTEGRATION &mdash; CONTENT TAB</h3>
+  <div class="dashboard-features">
+    <div class="dash-feature">
+      <div class="dash-feature-title">Draft Cards</div>
+      <div class="dash-feature-desc">Each generated content package appears as a card with topic, timestamp, and platform badges</div>
+    </div>
+    <div class="dash-feature">
+      <div class="dash-feature-title">Platform Toggle</div>
+      <div class="dash-feature-desc">Click X Thread / LinkedIn / YouTube badges to switch view. Active badge glows, content updates</div>
+    </div>
+    <div class="dash-feature">
+      <div class="dash-feature-title">Status Cycle</div>
+      <div class="dash-feature-desc">Click status badge to cycle: draft &rarr; ready &rarr; published. Persisted in localStorage</div>
+    </div>
+    <div class="dash-feature">
+      <div class="dash-feature-title">LUX Chat + Apply</div>
+      <div class="dash-feature-desc">Chat widget with draft context injection. Ask LUX to rewrite, then Apply to update the draft live</div>
+    </div>
+  </div>
+</div>
+
+<div style="text-align:center;margin-top:48px;font-family:'JetBrains Mono',monospace;font-size:10px;color:rgba(0,220,255,0.3);letter-spacing:.15em">&lambda; FORENSICS &mdash; ON-CHAIN TRUTH, NO SPIN</div>
+
+</body>
+</html>

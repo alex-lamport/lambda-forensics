@@ -2,7 +2,7 @@
 
 **Autonomous DeFi intelligence platform built on Solana.**
 
-Three agents that monitor risk, discover protocols, and predict airdrops — running 24/7 with real capital on the line.
+Four agents that monitor risk, discover protocols, predict airdrops, and generate publishable content — running 24/7 with real capital on the line.
 
 > This repository documents the architecture, methodology, and results of a system managing live leveraged DeFi positions. The agent source code is private.
 
@@ -60,11 +60,14 @@ dynamic intervals        TVL-dilution ROI
       +-------+--------+-------+
               |
          lux_data.json
-          /        \
- LUX Dashboard    LUX Chat Agent
-  (frontend)     (Claude + Grok)
-      |               |
-   browser         Telegram
+        /       |       \
+ LUX Dashboard  |  Thread Assistant
+  (frontend)    |  (content pipeline)
+      |         |     Grok→Claude→Grok
+   browser   LUX Chat    |
+           (Claude+Grok)  |
+              |        Telegram
+           Telegram   + Dashboard
 ```
 
 ### Agent #1 — Sentinel (Risk Engine)
@@ -168,15 +171,33 @@ Tools available to the agent:
 - `save_memory` / `recall_memory` — persistent user context
 - `update_personality` — evolving communication style
 
+### Agent #3 — Thread Assistant (Content Pipeline)
+
+Transforms on-chain data + news into publishable content using a **Grok→Claude→Grok sandwich** architecture:
+
+1. **Grok (Research):** scrapes X/Twitter for news, sentiment, context
+2. **Claude (Analysis):** cross-references with live portfolio data, structures narrative, assigns media
+3. **Grok (Writing):** applies λ Forensics personality, adapts per platform (X/LinkedIn/YouTube)
+
+**5 operating modes:**
+- `reactive_news` — automated morning scan, scores relevance ≥7 → draft
+- `portfolio_report` — monthly performance report from yield history
+- `repo_publish` — topic → 6-tweet thread + LinkedIn + YouTube script
+- `reply_engine` — comment analysis with 2 reply strategies (safe vs bold)
+- `session_recap` — building-in-public recap
+
+Output is a complete operational package (tweets, LinkedIn text, YouTube script, media suggestions, checklist) saved to the dashboard Content tab for live editing via LUX Chat.
+
 ### LUX Dashboard
 
-Single-file HTML dashboard with 6 tabs:
+Single-file HTML dashboard with 7 tabs:
 - **Positions** — carousel + grid view of all leveraged positions
 - **Analytics** — gap analysis, wave visualizer, LUX narrative
 - **Yield** — pure yield vs price impact breakdown, historical charts
 - **LUX** — chat interface connected to the dual-LLM agent
 - **Vault** — wallet holdings, best yields, best move, compound projections
 - **Radar** — protocol cards with risk/airdrop badges, interactive ROI calculator, filter pills
+- **Content** — Thread Assistant drafts with platform toggle, status cycling, and live chat editing with Apply button
 
 ---
 
@@ -217,15 +238,20 @@ Protocol Radar current scan: **60 protocols on Solana, 5 with airdrop score >=7.
 
 ## Reports
 
-Detailed methodology reports with full derivations, historical analysis, and validation data:
+Detailed methodology reports with full derivations, historical analysis, and validation data.
 
-- [Sentinel Methodology Report](reports/sentinel-report.html) — Gap-based risk system, calibrated on 6 liquidation events
-- [Sentinel Architecture Overview](reports/sentinel_methodology.html) — Visual summary
-- [Protocol Radar Methodology Report](reports/protocol-radar-report.html) — Airdrop prediction + ROI model
-- [Protocol Radar Architecture Overview](reports/protocol_radar_architecture.html) — Visual summary
-- [ROI Model — TVL Dilution](docs/ROI_MODEL.md) — Formula derivation and backtest
+**[View all reports →](https://alex-lamport.github.io/lambda-forensics/reports/)**
 
-All reports are bilingual (EN/IT).
+| Agent | Report | Type |
+|---|---|---|
+| Sentinel | [Methodology Report](https://alex-lamport.github.io/lambda-forensics/reports/sentinel-report.html) | Full derivation + validation |
+| Sentinel | [Architecture Overview](https://alex-lamport.github.io/lambda-forensics/reports/sentinel_methodology.html) | Visual summary |
+| Protocol Radar | [Methodology Report](https://alex-lamport.github.io/lambda-forensics/reports/protocol-radar-report.html) | Airdrop model + ROI |
+| Protocol Radar | [Architecture Overview](https://alex-lamport.github.io/lambda-forensics/reports/protocol_radar_architecture.html) | Visual summary |
+| Thread Assistant | [Architecture Overview](https://alex-lamport.github.io/lambda-forensics/reports/thread-assistant-architecture.html) | Pipeline + modes |
+| ROI Model | [TVL Dilution](docs/ROI_MODEL.md) | Formula derivation |
+
+All reports are bilingual (EN/IT) and rendered as interactive pages via GitHub Pages.
 
 ---
 
@@ -233,20 +259,22 @@ All reports are bilingual (EN/IT).
 
 ```
 Daily (08:00 UTC):
-  apy_scanner.py       →  fetch pools, protocols, live positions
-  protocol_radar.py    →  score 60+ Solana protocols
-  export_to_dashboard  →  merge into lux_data.json
-  sentinel.py          →  continuous monitoring loop (15s-30min)
+  apy_scanner.py        →  fetch pools, protocols, live positions
+  protocol_radar.py     →  score 60+ Solana protocols
+  export_to_dashboard   →  merge into lux_data.json
+  thread_assistant.py   →  morning news scan (reactive_news)
+  sentinel.py           →  continuous monitoring loop (15s-30min)
 
 On demand (via Telegram or LUX Chat):
-  lux_chat_api.py      →  Claude analyzes, Grok responds
+  lux_chat_api.py       →  Claude analyzes, Grok responds
+  thread_assistant.py   →  content generation (post/portfolio/reply/recap)
 ```
 
 ---
 
 ## Codebase
 
-~9,200 lines of Python + HTML across 8 core files. The source code is private. This repository contains the methodology, architecture documentation, and validated results.
+~10,500 lines of Python + HTML across 9 core files. The source code is private. This repository contains the methodology, architecture documentation, and validated results.
 
 If you're interested in the system, the methodology, or collaboration:
 
