@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>THREAD ASSISTANT — Methodology Report | λ Forensics</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
+<style>*{margin:0;padding:0;box-sizing:border-box}html,body{background:#13121a}</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState } = React;
+
+const T = {
+  en: {
+    title: "THREAD ASSISTANT",
+    subtitle: "Content Intelligence — Methodology Report",
+    tagline: "How I built an agent that turns on-chain data into publishable content",
+    by: "λ Forensics", date: "March 2026", toggle: "IT",
+    sections: {
+      problem: { title: "The Problem", num: "01",
+        body: "I have a risk engine that monitors 6 leveraged positions. A protocol scanner that tracks 60 Solana protocols. A dashboard with live data. But none of that matters if nobody sees it.\n\nThe content bottleneck is real: I have more data than I can possibly turn into threads, posts, and videos manually. Every day Sentinel flags positions, Protocol Radar finds opportunities, and the yield data tells a story — but writing about it takes longer than the analysis itself.\n\nWorse: when a news event happens (an exploit, a protocol launch, an Anthropic announcement), being first matters. The window between 'news breaks' and 'everyone is posting about it' is 2-3 hours. If you're not in that window, your post dies.\n\nThread Assistant exists because I needed a system that takes my proprietary data and turns it into content faster than I can think about what to write.",
+        highlight: "The best data in the world is useless if it stays in a JSON file."
+      },
+      research: { title: "Design Principles", num: "02",
+        body: "Thread Assistant is designed around three principles that separate it from generic content bots:",
+        pillars: [
+          { name: "Data-Driven Authenticity",
+            items: [
+              "Every post is backed by real on-chain data from lux_data.json — not hallucinated numbers",
+              "Portfolio report uses actual yield_history.json: 34 days of tracked positions, real P&L",
+              "Protocol recommendations come from Protocol Radar's verified scoring, not vibes",
+              "Risk assessments come from Sentinel's gap-based classification, verified against protocol UIs"
+            ]
+          },
+          { name: "Sandwich Architecture: Grok→Claude→Grok",
+            items: [
+              "Grok (Step 1): scrapes X for news, sentiment, trending topics — has native X access",
+              "Claude (Step 2): cross-references with on-chain data, structures narrative, assigns media",
+              "Grok (Step 3): rewrites with λ Forensics personality, adapts per platform",
+              "This pattern is unique — no other content agent crosses live proprietary data with X sentiment"
+            ]
+          },
+          { name: "Zero Cognitive Load",
+            items: [
+              "Output is an operational package: text + media suggestions + timing + checklist",
+              "LUX in Content tab advises: 'this works better as X thread, not YouTube video'",
+              "Reply engine generates 2 options per comment — you pick, not write",
+              "Session recap captures what you built without you having to remember"
+            ]
+          }
+        ]
+      },
+      modes: { title: "Five Operational Modes", num: "03",
+        events: [
+          { name: "REACTIVE NEWS", date: "Mode 1 — Automatic", protocol: "Grok X scan", loss: "Daily 08:00",
+            description: "Every morning, Grok scans X for keywords: exploit, airdrop, liquidation, Solana, Anthropic, Claude, AI agents. Filters noise, returns top 3-5 relevant stories. Claude evaluates relevance (1-10) and cross-references with portfolio data. If relevance ≥7: generates draft post. Sends alert to Telegram with summary in Italian + draft if relevant.",
+            lessons: ["Catches news in the 2-3 hour window before saturation", "Keywords configurable per channel (DeFi vs AI)", "Grok has native X access — no scraping API needed", "You approve before anything publishes"]
+          },
+          { name: "PORTFOLIO REPORT", date: "Mode 2 — On demand", protocol: "yield_history.json", loss: "Monthly",
+            description: "You say 'portfolio report' and the agent reads 34 days of yield history, current positions with Sentinel classification, Protocol Radar top picks, and generates a thread like 'My month in DeFi leverage — real numbers.' Total invested: $4,647. Net yield: -$112. ROI: -2.41%. Best day: +$83.81. Worst: -$65.74. Every number is real.",
+            lessons: ["Numbers from yield_history.json — not hallucinated", "Includes Sentinel alerts that fired during the period", "Includes Protocol Radar picks and their current status", "Building-in-public format builds trust faster than alpha calls"]
+          },
+          { name: "REPO PUBLISH", date: "Mode 3 — On demand", protocol: "File/topic input", loss: "Per release",
+            description: "You push a report to GitHub or finish building an agent. Say 'post sentinel' and Thread Assistant reads the content, extracts key insights, structures a 6-tweet thread with hook→problem→solution→data→validation→CTA, generates LinkedIn long-form, and creates YouTube script with timing and visual cues.",
+            lessons: ["Template: hook (surprising data) → problem → solution → proof → CTA", "Media selector assigns screenshots from registry", "Each platform gets adapted content, not copy-paste", "First test: 'post sentinel' generated full launch thread"]
+          },
+          { name: "REPLY ENGINE", date: "Mode 4 — On demand", protocol: "Comment input", loss: "Per interaction",
+            description: "Someone comments on your thread. You paste the comment, Thread Assistant analyzes intent (question? opportunity? criticism?), generates 2 strategic reply options — one more direct, one more teasing. You pick and post. Engagement in first hours is what makes threads go viral.",
+            lessons: ["2 options per reply — different strategies, not just tones", "Context-aware: knows your original post", "Fast replies in first hour = algorithm boost", "No need to think about phrasing under pressure"]
+          },
+          { name: "SESSION RECAP", date: "Mode 5 — On demand", protocol: "Description input", loss: "Per session",
+            description: "After an 8-hour build session, you're too tired to write about what you did. Say 'recap: built Thread Assistant with 5 modes, sandwich architecture, media selector' and the agent generates a building-in-public post. Captures decisions, discoveries, and next steps while they're fresh.",
+            lessons: ["Captures work while context is fresh — not days later", "Building-in-public posts grow audience faster than pure alpha", "Shows the process, not just the result", "Perfect for 'How I built X in 8 days' narrative"]
+          }
+        ]
+      },
+      sandwich: { title: "The Sandwich Architecture", num: "04",
+        body: "Thread Assistant uses a unique three-step pipeline that no other content agent implements. Each step uses a different model for what it does best.",
+        categories: [
+          { name: "STEP 1: GROK (Research)", icon: "🔍",
+            examples: "Native X access, web search, sentiment analysis",
+            risk: "Grok scrapes X for relevant context: trending topics, mentions of protocols in your portfolio, competitor analysis. For reactive_news: scans keywords daily. For repo_publish: finds X conversation around the topic. For reply_engine: analyzes the commenter's profile and history.",
+            proto: "API: api.x.ai/v1/chat/completions | Model: grok-4-1-fast-non-reasoning",
+            maxLev: "Output: raw material + links + X citations"
+          },
+          { name: "STEP 2: CLAUDE (Analysis + Structure)", icon: "🧠",
+            examples: "Cross-reference with on-chain data, narrative architecture",
+            risk: "Claude receives Grok's raw material + lux_data.json (positions, sentinel levels, radar scores, yield history). Verifies: do the numbers confirm the sentiment? Structures: hook, insight, data points, CTA. Decides: how many tweets, which screenshots, what timing. Assigns media from registry.",
+            proto: "API: Anthropic | Model: claude-sonnet-4-6 | Tools: lux_data.json context",
+            maxLev: "Output: structured narrative + media assignments"
+          },
+          { name: "STEP 3: GROK (Voice + Personality)", icon: "✍️",
+            examples: "λ Forensics tone, platform adaptation",
+            risk: "Grok takes Claude's structure and rewrites with the personality from lux_personality.md. Adapts for platform: X is short and punchy, LinkedIn is professional and detailed, YouTube needs arc and cliffhangers. Integrates X citations from Step 1. The result sounds like you, not like AI.",
+            proto: "Personality: lux_personality.md | Tone: analytical, sarcastic, data-backed",
+            maxLev: "Output: final publishable content per platform"
+          }
+        ]
+      },
+      media: { title: "Media Intelligence", num: "05",
+        body: "Content without visuals dies on every platform. Thread Assistant doesn't just suggest 'add an image' — it knows exactly which screenshot to use and tells you how to take it.",
+        why: "The media_registry.json maps every visual asset you have with tags. When Claude generates a tweet about Sentinel's WARNING badge, it searches the registry for tags matching ['sentinel', 'warning', 'dashboard'] and returns the exact asset. If no match exists, it tells you: 'Open LUX dashboard → Positions → screenshot card #2.'",
+        formulaText: "tweet content → tag extraction → registry search → media match or action",
+        examples: [
+          { proto: "sentinel-warning-usdg", input: "Tags: sentinel, warning, kamino, usdg", calc: "Matched from registry", result: "Position card screenshot", match: true },
+          { proto: "radar-top-picks", input: "Tags: radar, airdrop, loopscale", calc: "Matched from registry", result: "Radar tab screenshot", match: true },
+          { proto: "sentinel-infographic", input: "Tags: sentinel, architecture", calc: "Matched from registry", result: "HTML infographic", match: true },
+          { proto: "No match", input: "Tags: execution, trading, bot", calc: "Not in registry", result: "Action: take new screenshot", match: false },
+        ],
+        note: "The registry grows over time. Every screenshot you take gets tagged and added. Thread Assistant gets smarter with more assets — it never suggests the same image twice in a thread."
+      },
+      content_tab: { title: "Content Tab — The Editor", num: "06",
+        body: "Thread Assistant's output lives in the LUX dashboard as a new Content tab. But it's not a static preview — it's a conversational editor.",
+        thresholds: [
+          { cat: "Draft Preview", safe: "See all tweets as cards with char count", warning: "Platform badges", danger: "X · LinkedIn · YouTube", critical: "Status: draft/ready" },
+          { cat: "LUX Chat Integration", safe: "Ask LUX about the draft", warning: "\"Is this good for YT?\"", danger: "LUX critiques and suggests", critical: "Honest feedback" },
+          { cat: "Live Editing", safe: "\"Change tweet 3\"", warning: "LUX rewrites it", danger: "Card updates in real-time", critical: "JSON auto-saves" },
+          { cat: "Checklist", safe: "Screenshots to take", warning: "Timing suggestion", danger: "Post sequence", critical: "Reply check after 1h" }
+        ],
+        rationale: "When you ask LUX 'is this structured well for YouTube?' — it actually told me: 'No. This is tweet-density, not YouTube retention. Here's why it fails and here's a full restructured 6-minute script.' That level of honest, platform-specific feedback doesn't exist in any content tool on the market."
+      },
+      competitive: { title: "Competitive Landscape", num: "07",
+        positions: [
+          { asset: "NoimosAI", cat: "Generic AI marketing", ltv: 0, liq: 0, gap: 0, old: "No data", new: "Generic content", changed: false, source: "No proprietary data input" },
+          { asset: "Highperformr", cat: "LinkedIn AI", ltv: 0, liq: 0, gap: 0, old: "No data", new: "Single platform", changed: false, source: "LinkedIn only, no X" },
+          { asset: "Paperclip", cat: "Agent orchestration", ltv: 0, liq: 0, gap: 0, old: "No data", new: "Multi-agent but generic", changed: false, source: "No DeFi context" },
+          { asset: "Thread Assistant", cat: "λ Forensics", ltv: 0, liq: 0, gap: 0, old: "Proprietary data", new: "5 modes + LUX chat", changed: true, source: "On-chain + X + personality" }
+        ],
+        analysis: [
+          "Every competitor generates content from prompts. Thread Assistant generates content from live on-chain data.",
+          "No competitor uses a dual-model sandwich (Grok→Claude→Grok) where each model has a distinct role.",
+          "No competitor has a conversational editor where the AI critiques your draft and tells you 'this doesn't work for YouTube.'",
+          "The moat isn't the code — it's the data pipeline: Sentinel + Radar + apy_scanner feed Thread Assistant with context no generic tool can access."
+        ]
+      },
+      output: { title: "Output Format", num: "08",
+        body: "Thread Assistant doesn't produce text. It produces operational packages designed for zero cognitive load:",
+        items: [
+          { name: "X Thread Package",
+            desc: "5-7 tweets with char count, type labels (hook/problem/solution/data/validation/CTA), media assignment per tweet, and posting sequence with 2-min intervals.",
+            source: "Format optimized for DeFi Twitter engagement patterns (15:00-16:00 CET peak)" },
+          { name: "LinkedIn Post",
+            desc: "Long-form version with table formatting, professional tone adaptation, and infographic suggestion. Same data, different voice.",
+            source: "Adapted from X thread — not copy-pasted, restructured for professional audience" },
+          { name: "YouTube Script",
+            desc: "Timed sections with visual cues: what to show on screen, when to zoom, where to cut. Duration estimate and thumbnail suggestion included.",
+            source: "LUX provides honest feedback: 'this is tweet-density, not YT retention — here's the restructured script'" },
+          { name: "Telegram Alert",
+            desc: "Compact summary sent to your Telegram: topic, preview of first tweet, suggested publish time. You approve from your phone.",
+            source: "Integration with existing Sentinel Telegram bot — same channel, different message type" },
+          { name: "Operational Checklist",
+            desc: "Screenshots to take, files to reference, posting sequence, and 'check replies after 1h' reminder. Zero decisions required.",
+            source: "Designed for neurodivergent workflow: every step explicit, no ambiguity" }
+        ]
+      },
+      architecture: { title: "System Architecture", num: "09",
+        body: "Thread Assistant is Agent #3 in the LUX system. It consumes output from Sentinel (risk data) and Protocol Radar (opportunity data), and produces content through the Grok→Claude→Grok sandwich.",
+        intervals: [
+          { level: "DATA LAYER", stable: "lux_data.json", corr: "yield_history.json", decorr: "sentinel_state.json" },
+          { level: "GROK RESEARCH", stable: "X sentiment scan", corr: "News detection", decorr: "Per mode trigger" },
+          { level: "CLAUDE ANALYSIS", stable: "Cross-reference data", corr: "Structure narrative", decorr: "Assign media" },
+          { level: "GROK VOICE", stable: "Apply personality", corr: "Platform adaptation", decorr: "Final output" }
+        ],
+        alerts: "Five modes: reactive_news (automatic daily), portfolio_report (on demand), repo_publish (on demand), reply_engine (on demand), session_recap (on demand). Output saved to lux_data.json['content'] and displayed in Content tab with LUX conversational editor.",
+        pipeline: "Sentinel + Radar + apy_scanner → lux_data.json → Thread Assistant (Grok→Claude→Grok) → Content tab + Telegram"
+      }
+    }
+  },
+  it: {
+    title: "THREAD ASSISTANT",
+    subtitle: "Content Intelligence — Report Metodologico",
+    tagline: "Come ho costruito un agente che trasforma dati on-chain in contenuto pubblicabile",
+    by: "λ Forensics", date: "Marzo 2026", toggle: "EN",
+    sections: {
+      problem: { title: "Il Problema", num: "01",
+        body: "Ho un risk engine che monitora 6 posizioni leverage. Uno scanner che traccia 60 protocolli Solana. Un dashboard con dati live. Ma niente di tutto ciò conta se nessuno lo vede.\n\nIl collo di bottiglia del contenuto è reale: ho più dati di quanti possa trasformare in thread, post e video manualmente. Ogni giorno Sentinel flaga posizioni, Protocol Radar trova opportunità, e i dati di yield raccontano una storia — ma scriverci sopra richiede più tempo dell'analisi stessa.\n\nPeggio: quando succede una notizia (un exploit, un lancio, un annuncio di Anthropic), arrivare primi conta. La finestra tra 'esce la notizia' e 'tutti ne parlano' è 2-3 ore. Se non sei in quella finestra, il tuo post muore.\n\nThread Assistant esiste perché mi serviva un sistema che prende i miei dati proprietari e li trasforma in contenuto più velocemente di quanto io possa pensare a cosa scrivere.",
+        highlight: "I migliori dati del mondo sono inutili se restano in un file JSON."
+      },
+      research: { title: "Principi di Design", num: "02",
+        body: "Thread Assistant è progettato attorno a tre principi che lo separano dai content bot generici:",
+        pillars: [
+          { name: "Autenticità Basata sui Dati",
+            items: [
+              "Ogni post è supportato da dati on-chain reali da lux_data.json — non numeri inventati",
+              "Il report portfolio usa yield_history.json reale: 34 giorni di posizioni tracciate, P&L reale",
+              "Le raccomandazioni protocolli vengono dallo scoring verificato di Protocol Radar",
+              "Le valutazioni rischio vengono dalla classificazione gap-based di Sentinel, verificata contro le UI"
+            ]
+          },
+          { name: "Architettura Sandwich: Grok→Claude→Grok",
+            items: [
+              "Grok (Step 1): scrappa X per notizie, sentiment, topic trending — accesso X nativo",
+              "Claude (Step 2): incrocia con dati on-chain, struttura la narrativa, assegna media",
+              "Grok (Step 3): riscrive con personalità λ Forensics, adatta per piattaforma",
+              "Pattern unico — nessun content agent incrocia dati proprietari live con sentiment X"
+            ]
+          },
+          { name: "Zero Carico Cognitivo",
+            items: [
+              "L'output è un pacchetto operativo: testo + media + timing + checklist",
+              "LUX nel tab Content consiglia: 'questo funziona meglio come thread X, non video YouTube'",
+              "Reply engine genera 2 opzioni per commento — scegli, non scrivi",
+              "Session recap cattura cosa hai costruito senza doverti ricordare"
+            ]
+          }
+        ]
+      },
+      modes: { title: "Cinque Modalità Operative", num: "03",
+        events: [
+          { name: "REACTIVE NEWS", date: "Modalità 1 — Automatica", protocol: "Grok X scan", loss: "Giornaliero 08:00",
+            description: "Ogni mattina Grok scansiona X per keyword: exploit, airdrop, liquidation, Solana, Anthropic, Claude, AI agents. Filtra il rumore, restituisce le 3-5 storie più rilevanti. Claude valuta la rilevanza (1-10) e incrocia con dati portfolio. Se rilevanza ≥7: genera draft post. Manda alert su Telegram con riassunto in italiano + draft.",
+            lessons: ["Cattura notizie nella finestra 2-3 ore prima della saturazione", "Keyword configurabili per canale (DeFi vs AI)", "Grok ha accesso X nativo — no scraping API", "Approvi tu prima che qualsiasi cosa venga pubblicata"]
+          },
+          { name: "PORTFOLIO REPORT", date: "Modalità 2 — On demand", protocol: "yield_history.json", loss: "Mensile",
+            description: "Dici 'portfolio report' e l'agente legge 34 giorni di storico yield, posizioni attuali con classificazione Sentinel, top pick di Protocol Radar, e genera un thread tipo 'Il mio mese in DeFi leverage — numeri reali.' Investiti: $4.647. Yield netto: -$112. ROI: -2.41%. Ogni numero è reale.",
+            lessons: ["Numeri da yield_history.json — non inventati", "Include alert Sentinel scattati durante il periodo", "Include pick del Protocol Radar e il loro stato", "Formato building-in-public costruisce trust più degli alpha call"]
+          },
+          { name: "REPO PUBLISH", date: "Modalità 3 — On demand", protocol: "File/topic input", loss: "Per release",
+            description: "Publichi un report su GitHub o finisci di costruire un agente. Dici 'post sentinel' e Thread Assistant legge il contenuto, estrae gli insight chiave, struttura un thread da 6 tweet con hook→problema→soluzione→dati→validazione→CTA, genera il post LinkedIn, e crea lo script YouTube.",
+            lessons: ["Template: hook (dato sorprendente) → problema → soluzione → prova → CTA", "Media selector assegna screenshot dal registry", "Ogni piattaforma riceve contenuto adattato, non copia-incolla", "Primo test: 'post sentinel' ha generato il thread di lancio completo"]
+          },
+          { name: "REPLY ENGINE", date: "Modalità 4 — On demand", protocol: "Input commento", loss: "Per interazione",
+            description: "Qualcuno commenta il tuo thread. Incolli il commento, Thread Assistant analizza l'intento (domanda? opportunità? critica?), genera 2 opzioni di reply strategiche. Scegli e posti. L'engagement nelle prime ore è quello che fa esplodere i thread.",
+            lessons: ["2 opzioni per reply — strategie diverse, non solo toni", "Context-aware: conosce il tuo post originale", "Reply veloci nella prima ora = boost algoritmico", "Non devi pensare alla formulazione sotto pressione"]
+          },
+          { name: "SESSION RECAP", date: "Modalità 5 — On demand", protocol: "Input descrizione", loss: "Per sessione",
+            description: "Dopo una sessione di 8 ore di build, sei troppo stanco per scrivere. Dici 'recap: costruito Thread Assistant con 5 modalità, architettura sandwich, media selector' e l'agente genera un post building-in-public che cattura decisioni, scoperte, e prossimi step.",
+            lessons: ["Cattura il lavoro mentre il contesto è fresco", "I post building-in-public crescono l'audience più degli alpha puri", "Mostra il processo, non solo il risultato", "Perfetto per la narrativa 'Come ho costruito X in 8 giorni'"]
+          }
+        ]
+      },
+      sandwich: { title: "L'Architettura Sandwich", num: "04",
+        body: "Thread Assistant usa una pipeline a tre step unica che nessun altro content agent implementa. Ogni step usa un modello diverso per quello che fa meglio.",
+        categories: [
+          { name: "STEP 1: GROK (Ricerca)", icon: "🔍",
+            examples: "Accesso X nativo, web search, analisi sentiment",
+            risk: "Grok scrappa X per contesto rilevante: topic trending, menzioni di protocolli nel tuo portfolio, analisi competitor. Per reactive_news: scansiona keyword giornalmente. Per repo_publish: trova conversazioni X sull'argomento.",
+            proto: "API: api.x.ai/v1/chat/completions | Model: grok-4-1-fast-non-reasoning",
+            maxLev: "Output: materiale grezzo + link + citazioni X"
+          },
+          { name: "STEP 2: CLAUDE (Analisi + Struttura)", icon: "🧠",
+            examples: "Incrocio dati on-chain, architettura narrativa",
+            risk: "Claude riceve il materiale di Grok + lux_data.json (posizioni, livelli sentinel, score radar, yield history). Verifica: i numeri confermano il sentiment? Struttura: hook, insight, dati, CTA. Decide: quanti tweet, quali screenshot, che timing. Assegna media dal registry.",
+            proto: "API: Anthropic | Model: claude-sonnet-4-6 | Tools: contesto lux_data.json",
+            maxLev: "Output: narrativa strutturata + assegnazioni media"
+          },
+          { name: "STEP 3: GROK (Voce + Personalità)", icon: "✍️",
+            examples: "Tono λ Forensics, adattamento piattaforma",
+            risk: "Grok prende la struttura di Claude e riscrive con la personalità di lux_personality.md. Adatta per piattaforma: X corto e diretto, LinkedIn professionale, YouTube con arco narrativo e cliffhanger. Il risultato suona come te, non come AI.",
+            proto: "Personalità: lux_personality.md | Tono: analitico, sarcastico, basato sui dati",
+            maxLev: "Output: contenuto finale pubblicabile per piattaforma"
+          }
+        ]
+      },
+      media: { title: "Media Intelligence", num: "05",
+        body: "Contenuto senza visual muore su ogni piattaforma. Thread Assistant non suggerisce 'aggiungi un'immagine' — sa esattamente quale screenshot usare e ti dice come farlo.",
+        why: "Il media_registry.json mappa ogni asset visivo con tag. Quando Claude genera un tweet sul badge WARNING di Sentinel, cerca nel registry i tag ['sentinel', 'warning', 'dashboard'] e restituisce l'asset esatto. Se non esiste: 'Apri LUX dashboard → Positions → screenshot card #2.'",
+        formulaText: "contenuto tweet → estrazione tag → ricerca registry → match o azione",
+        examples: [
+          { proto: "sentinel-warning-usdg", input: "Tags: sentinel, warning, kamino, usdg", calc: "Match dal registry", result: "Screenshot card posizione", match: true },
+          { proto: "radar-top-picks", input: "Tags: radar, airdrop, loopscale", calc: "Match dal registry", result: "Screenshot tab Radar", match: true },
+          { proto: "sentinel-infographic", input: "Tags: sentinel, architettura", calc: "Match dal registry", result: "Infografica HTML", match: true },
+          { proto: "Nessun match", input: "Tags: execution, trading, bot", calc: "Non nel registry", result: "Azione: fai nuovo screenshot", match: false },
+        ],
+        note: "Il registry cresce nel tempo. Ogni screenshot che fai viene taggato e aggiunto. Thread Assistant diventa più bravo con più asset — non suggerisce mai la stessa immagine due volte in un thread."
+      },
+      content_tab: { title: "Tab Content — L'Editor", num: "06",
+        body: "L'output di Thread Assistant vive nel dashboard LUX come nuovo tab Content. Non è un'anteprima statica — è un editor conversazionale.",
+        thresholds: [
+          { cat: "Anteprima Draft", safe: "Vedi tutti i tweet come card con conteggio caratteri", warning: "Badge piattaforma", danger: "X · LinkedIn · YouTube", critical: "Status: draft/ready" },
+          { cat: "Chat LUX Integrata", safe: "Chiedi a LUX del draft", warning: "\"Va bene per YT?\"", danger: "LUX critica e suggerisce", critical: "Feedback onesto" },
+          { cat: "Editing Live", safe: "\"Cambia tweet 3\"", warning: "LUX lo riscrive", danger: "Card si aggiorna in tempo reale", critical: "JSON si salva" },
+          { cat: "Checklist", safe: "Screenshot da fare", warning: "Timing suggerito", danger: "Sequenza post", critical: "Controllo reply dopo 1h" }
+        ],
+        rationale: "Quando ho chiesto a LUX 'è strutturato bene per YouTube?' — ha risposto: 'No. Questo è tweet-density, non YouTube retention. Ecco perché fallisce ed ecco uno script ristrutturato da 6 minuti.' Quel livello di feedback onesto e specifico per piattaforma non esiste in nessun content tool sul mercato."
+      },
+      competitive: { title: "Panorama Competitivo", num: "07",
+        positions: [
+          { asset: "NoimosAI", cat: "AI marketing generico", ltv: 0, liq: 0, gap: 0, old: "No dati", new: "Contenuto generico", changed: false, source: "Nessun dato proprietario" },
+          { asset: "Highperformr", cat: "LinkedIn AI", ltv: 0, liq: 0, gap: 0, old: "No dati", new: "Singola piattaforma", changed: false, source: "Solo LinkedIn" },
+          { asset: "Paperclip", cat: "Orchestrazione agenti", ltv: 0, liq: 0, gap: 0, old: "No dati", new: "Multi-agente ma generico", changed: false, source: "No contesto DeFi" },
+          { asset: "Thread Assistant", cat: "λ Forensics", ltv: 0, liq: 0, gap: 0, old: "Dati proprietari", new: "5 modalità + chat LUX", changed: true, source: "On-chain + X + personalità" }
+        ],
+        analysis: [
+          "Ogni competitor genera contenuto da prompt. Thread Assistant genera contenuto da dati on-chain live.",
+          "Nessun competitor usa un sandwich dual-model (Grok→Claude→Grok) dove ogni modello ha un ruolo distinto.",
+          "Nessun competitor ha un editor conversazionale dove l'AI critica il tuo draft e ti dice 'questo non funziona per YouTube.'",
+          "Il moat non è il codice — è la data pipeline: Sentinel + Radar + apy_scanner alimentano Thread Assistant con contesto che nessun tool generico può accedere."
+        ]
+      },
+      output: { title: "Formato Output", num: "08",
+        body: "Thread Assistant non produce testo. Produce pacchetti operativi progettati per zero carico cognitivo:",
+        items: [
+          { name: "Pacchetto Thread X",
+            desc: "5-7 tweet con conteggio caratteri, etichette tipo (hook/problema/soluzione/dati/validazione/CTA), assegnazione media per tweet, sequenza di pubblicazione con intervalli di 2 minuti.",
+            source: "Formato ottimizzato per pattern di engagement DeFi Twitter (picco 15:00-16:00 CET)" },
+          { name: "Post LinkedIn",
+            desc: "Versione long-form con tabelle, adattamento tono professionale, suggerimento infografica. Stessi dati, voce diversa.",
+            source: "Adattato dal thread X — non copia-incollato, ristrutturato per audience professionale" },
+          { name: "Script YouTube",
+            desc: "Sezioni con timing e visual cues: cosa mostrare a schermo, quando zoomare, dove tagliare. Stima durata e suggerimento thumbnail.",
+            source: "LUX fornisce feedback onesto: 'questo è tweet-density, non YT retention — ecco lo script ristrutturato'" },
+          { name: "Alert Telegram",
+            desc: "Riassunto compatto sul tuo Telegram: topic, anteprima primo tweet, orario di pubblicazione suggerito. Approvi dal telefono.",
+            source: "Integrazione con bot Telegram esistente di Sentinel — stesso canale, tipo messaggio diverso" },
+          { name: "Checklist Operativa",
+            desc: "Screenshot da fare, file da referenziare, sequenza di pubblicazione, e reminder 'controlla reply dopo 1 ora'. Zero decisioni richieste.",
+            source: "Progettata per workflow neurodivergente: ogni step esplicito, nessuna ambiguità" }
+        ]
+      },
+      architecture: { title: "Architettura di Sistema", num: "09",
+        body: "Thread Assistant è l'Agente #3 nel sistema LUX. Consuma output da Sentinel (dati rischio) e Protocol Radar (dati opportunità), e produce contenuto attraverso il sandwich Grok→Claude→Grok.",
+        intervals: [
+          { level: "DATA LAYER", stable: "lux_data.json", corr: "yield_history.json", decorr: "sentinel_state.json" },
+          { level: "GROK RICERCA", stable: "Scan sentiment X", corr: "Rilevamento notizie", decorr: "Per trigger modalità" },
+          { level: "CLAUDE ANALISI", stable: "Incrocio dati", corr: "Struttura narrativa", decorr: "Assegna media" },
+          { level: "GROK VOCE", stable: "Applica personalità", corr: "Adattamento piattaforma", decorr: "Output finale" }
+        ],
+        alerts: "Cinque modalità: reactive_news (automatica giornaliera), portfolio_report (on demand), repo_publish (on demand), reply_engine (on demand), session_recap (on demand). Output salvato in lux_data.json['content'] e mostrato nel tab Content con editor conversazionale LUX.",
+        pipeline: "Sentinel + Radar + apy_scanner → lux_data.json → Thread Assistant (Grok→Claude→Grok) → Tab Content + Telegram"
+      }
+    }
+  }
+};
+
+const accentColor = "#10b981";
+
+function Section({ num, title, children, accent = accentColor }) {
+  return (
+    <section style={{ marginBottom: 56 }}>
+      <div style={{ display: "flex", alignItems: "baseline", gap: 14, marginBottom: 20 }}>
+        <span style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 42, fontWeight: 300, color: accent, lineHeight: 1, opacity: 0.5 }}>{num}</span>
+        <h2 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 26, fontWeight: 600, margin: 0, color: "#e8e4dc", letterSpacing: "0.02em" }}>{title}</h2>
+      </div>
+      {children}
+    </section>
+  );
+}
+
+const App = function ThreadAssistantReport() {
+  const [lang, setLang] = useState("en");
+  const t = T[lang]; const s = t.sections;
+  const ac = accentColor;
+
+  return (
+    <div style={{ background: "#13121a", color: "#c5c0b8", minHeight: "100vh", fontFamily: "'Source Serif 4', Georgia, serif", fontSize: 14.5, lineHeight: 1.75 }}>
+      <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Source+Serif+4:ital,wght@0,400;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+      <div style={{ position: "fixed", inset: 0, background: `radial-gradient(ellipse at 20% 0%, ${ac}08 0%, transparent 60%), radial-gradient(ellipse at 80% 100%, rgba(168,85,247,0.02) 0%, transparent 50%)`, pointerEvents: "none", zIndex: 0 }} />
+      <div style={{ maxWidth: 760, margin: "0 auto", padding: "48px 28px 80px", position: "relative", zIndex: 1 }}>
+        <button onClick={() => setLang(lang === "en" ? "it" : "en")} style={{ position: "fixed", top: 20, right: 20, zIndex: 100, background: `${ac}20`, border: `1px solid ${ac}50`, color: ac, padding: "8px 18px", borderRadius: 4, cursor: "pointer", fontFamily: "'JetBrains Mono', monospace", fontSize: 12, fontWeight: 600, letterSpacing: "0.15em", backdropFilter: "blur(10px)" }}>{t.toggle}</button>
+
+        <header style={{ marginBottom: 64, borderBottom: `1px solid ${ac}25`, paddingBottom: 40 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 20 }}>
+            <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 11, color: ac, letterSpacing: "0.2em", fontWeight: 600 }}>{t.by}</span>
+            <span style={{ width: 40, height: 1, background: `${ac}50`, display: "inline-block" }} />
+            <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 11, color: `${ac}80`, letterSpacing: "0.1em" }}>{t.date}</span>
+          </div>
+          <h1 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 44, fontWeight: 300, margin: "0 0 4px", color: "#e8e4dc", letterSpacing: "0.06em" }}>{t.title}</h1>
+          <p style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 12, color: `${ac}B0`, margin: "0 0 20px", letterSpacing: "0.05em" }}>{t.subtitle}</p>
+          <p style={{ fontSize: 16, color: "#9a9590", margin: 0, maxWidth: 600, fontStyle: "italic" }}>{t.tagline}</p>
+        </header>
+
+        <Section num={s.problem.num} title={s.problem.title}>
+          <p style={{ whiteSpace: "pre-line", margin: "0 0 24px" }}>{s.problem.body}</p>
+          <blockquote style={{ margin: 0, padding: "20px 28px", borderLeft: `3px solid ${ac}`, background: `${ac}0D`, borderRadius: "0 6px 6px 0", fontFamily: "'Cormorant Garamond', serif", fontSize: 20, fontStyle: "italic", fontWeight: 500, color: "#e8e4dc" }}>{s.problem.highlight}</blockquote>
+        </Section>
+
+        <Section num={s.research.num} title={s.research.title}>
+          <p style={{ margin: "0 0 24px" }}>{s.research.body}</p>
+          {s.research.pillars.map((p, i) => (
+            <div key={i} style={{ marginBottom: 28 }}>
+              <h4 style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 11, letterSpacing: "0.12em", color: ac, margin: "0 0 12px", fontWeight: 600 }}>{p.name.toUpperCase()}</h4>
+              {p.items.map((item, j) => (
+                <div key={j} style={{ paddingLeft: 16, borderLeft: `1px solid ${ac}20`, marginBottom: 10, fontSize: 13, color: "#9a9590" }}>{item}</div>
+              ))}
+            </div>
+          ))}
+        </Section>
+
+        <Section num={s.modes.num} title={s.modes.title} accent="#a855f7">
+          {s.modes.events.map((ev, i) => (
+            <div key={i} style={{ marginBottom: 36, padding: "24px 28px", background: "rgba(168,85,247,0.03)", border: "1px solid rgba(168,85,247,0.1)", borderRadius: 8 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 6, flexWrap: "wrap", gap: 8 }}>
+                <h4 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 20, fontWeight: 700, margin: 0, color: "#e8e4dc" }}>{ev.name}</h4>
+                <div style={{ display: "flex", gap: 16, fontSize: 11, fontFamily: "'JetBrains Mono', monospace" }}>
+                  <span style={{ color: `${ac}99` }}>{ev.date}</span>
+                  <span style={{ color: "rgba(168,85,247,0.7)" }}>{ev.protocol}</span>
+                  <span style={{ color: ac, fontWeight: 600 }}>{ev.loss}</span>
+                </div>
+              </div>
+              <p style={{ margin: "12px 0 16px", fontSize: 13.5, color: "#9a9590" }}>{ev.description}</p>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                {ev.lessons.map((l, j) => (
+                  <span key={j} style={{ fontSize: 11, padding: "5px 12px", background: `${ac}14`, border: `1px solid ${ac}25`, borderRadius: 3, color: ac }}>{l}</span>
+                ))}
+              </div>
+            </div>
+          ))}
+        </Section>
+
+        <Section num={s.sandwich.num} title={s.sandwich.title}>
+          <p style={{ margin: "0 0 24px" }}>{s.sandwich.body}</p>
+          <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+            {s.sandwich.categories.map((c, i) => (
+              <div key={i} style={{ padding: "20px 24px", background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 8 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
+                  <span style={{ fontSize: 18, color: ac }}>{c.icon}</span>
+                  <h4 style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 13, fontWeight: 600, margin: 0, color: "#e8e4dc", letterSpacing: "0.08em" }}>{c.name}</h4>
+                </div>
+                <p style={{ fontSize: 12, color: `${ac}99`, margin: "0 0 6px", fontFamily: "'JetBrains Mono', monospace" }}>{c.examples}</p>
+                <p style={{ fontSize: 13, margin: "0 0 8px" }}>{c.risk}</p>
+                <div style={{ display: "flex", gap: 20, fontSize: 11, color: "#9a9590", fontFamily: "'JetBrains Mono', monospace", flexWrap: "wrap" }}>
+                  <span>{c.proto}</span>
+                  <span style={{ color: ac }}>{c.maxLev}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </Section>
+
+        <Section num={s.media.num} title={s.media.title} accent="#e8b830">
+          <p style={{ margin: "0 0 16px" }}>{s.media.body}</p>
+          <p style={{ whiteSpace: "pre-line", margin: "0 0 24px", color: "#9a9590" }}>{s.media.why}</p>
+          <div style={{ margin: "0 0 24px", padding: "20px 28px", background: "rgba(232,184,48,0.05)", border: "1px solid rgba(232,184,48,0.15)", borderRadius: 8, textAlign: "center" }}>
+            <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 16, fontWeight: 600, color: "#e8b830" }}>{s.media.formulaText}</span>
+          </div>
+          <div style={{ overflowX: "auto", marginBottom: 16 }}>
+            <table style={{ width: "100%", borderCollapse: "collapse", fontFamily: "'JetBrains Mono', monospace", fontSize: 12 }}>
+              <thead><tr>
+                {["Asset ID", "Tags", "Lookup", "Result", ""].map(h => (
+                  <th key={h} style={{ textAlign: "left", padding: "10px 12px", borderBottom: "1px solid rgba(232,184,48,0.2)", color: "#e8b830", fontSize: 10, letterSpacing: "0.1em" }}>{h}</th>
+                ))}
+              </tr></thead>
+              <tbody>
+                {s.media.examples.map((ex, i) => (
+                  <tr key={i} style={{ borderBottom: "1px solid rgba(255,255,255,0.04)" }}>
+                    <td style={{ padding: "10px 12px", color: "#e8e4dc", fontWeight: 600 }}>{ex.proto}</td>
+                    <td style={{ padding: "10px 12px", color: "#9a9590", fontSize: 11 }}>{ex.input}</td>
+                    <td style={{ padding: "10px 12px", color: "#9a9590", fontSize: 11 }}>{ex.calc}</td>
+                    <td style={{ padding: "10px 12px", color: "#e8b830", fontWeight: 600 }}>{ex.result}</td>
+                    <td style={{ padding: "10px 12px", color: ex.match ? "#10b981" : "#e83030" }}>{ex.match ? "✓" : "📸"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p style={{ fontSize: 12, color: "rgba(232,184,48,0.5)", fontStyle: "italic" }}>{s.media.note}</p>
+        </Section>
+
+        <Section num={s.content_tab.num} title={s.content_tab.title} accent="#a855f7">
+          <p style={{ margin: "0 0 20px" }}>{s.content_tab.body}</p>
+          <div style={{ overflowX: "auto", marginBottom: 24 }}>
+            <table style={{ width: "100%", borderCollapse: "collapse", fontFamily: "'JetBrains Mono', monospace", fontSize: 12 }}>
+              <thead><tr>
+                <th style={{ textAlign: "left", padding: "10px 14px", borderBottom: "1px solid rgba(168,85,247,0.2)", color: "#a855f7", fontSize: 10 }}>FEATURE</th>
+                <th style={{ textAlign: "center", padding: "10px 14px", borderBottom: "1px solid rgba(168,85,247,0.2)", color: "#a855f7", fontSize: 10 }}>WHAT</th>
+                <th style={{ textAlign: "center", padding: "10px 14px", borderBottom: "1px solid rgba(168,85,247,0.2)", color: "#a855f7", fontSize: 10 }}>HOW</th>
+                <th style={{ textAlign: "center", padding: "10px 14px", borderBottom: "1px solid rgba(168,85,247,0.2)", color: "#a855f7", fontSize: 10 }}>RESULT</th>
+              </tr></thead>
+              <tbody>
+                {s.content_tab.thresholds.map((row, i) => (
+                  <tr key={i} style={{ borderBottom: "1px solid rgba(255,255,255,0.04)" }}>
+                    <td style={{ padding: "12px 14px", color: "#e8e4dc", fontWeight: 600, fontSize: 11 }}>{row.cat}</td>
+                    <td style={{ textAlign: "center", padding: "12px 14px", color: "#10b981" }}>{row.safe}</td>
+                    <td style={{ textAlign: "center", padding: "12px 14px", color: "#e8b830" }}>{row.warning}</td>
+                    <td style={{ textAlign: "center", padding: "12px 14px", color: "#a855f7" }}>{row.critical}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p style={{ fontSize: 13, color: "#9a9590" }}>{s.content_tab.rationale}</p>
+        </Section>
+
+        <Section num={s.competitive.num} title={s.competitive.title} accent="#e8612d">
+          <div style={{ overflowX: "auto", marginBottom: 24 }}>
+            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}>
+              <thead><tr style={{ borderBottom: "1px solid rgba(232,97,45,0.2)" }}>
+                {["Tool", "Category", "Data Input", "Output", ""].map(h => (
+                  <th key={h} style={{ textAlign: "left", padding: "10px 10px", fontFamily: "'JetBrains Mono', monospace", fontSize: 10, color: "#e8612d" }}>{h}</th>
+                ))}
+              </tr></thead>
+              <tbody>
+                {s.competitive.positions.map((p, i) => (
+                  <tr key={i} style={{ borderBottom: "1px solid rgba(255,255,255,0.04)", background: p.changed ? "rgba(16,185,129,0.06)" : "transparent" }}>
+                    <td style={{ padding: "10px", fontFamily: "'JetBrains Mono', monospace", fontWeight: 600, color: "#e8e4dc", fontSize: 11 }}>{p.asset}</td>
+                    <td style={{ padding: "10px", fontSize: 11, color: "#9a9590" }}>{p.cat}</td>
+                    <td style={{ padding: "10px" }}><span style={{ fontSize: 10, padding: "3px 7px", borderRadius: 3, background: p.changed ? `${ac}15` : "rgba(239,68,68,0.1)", color: p.changed ? ac : "#ef4444" }}>{p.old}</span></td>
+                    <td style={{ padding: "10px", fontFamily: "'JetBrains Mono', monospace", fontSize: 11, color: p.changed ? ac : "#9a9590" }}>{p.new}</td>
+                    <td style={{ padding: "10px", fontSize: 10, color: "rgba(200,164,78,0.5)" }}>{p.source}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {s.competitive.analysis.map((a, i) => (
+            <div key={i} style={{ paddingLeft: 16, borderLeft: "2px solid rgba(232,97,45,0.3)", marginBottom: 14, fontSize: 13, color: "#9a9590" }}>{a}</div>
+          ))}
+        </Section>
+
+        <Section num={s.output.num} title={s.output.title}>
+          <p style={{ margin: "0 0 24px" }}>{s.output.body}</p>
+          {s.output.items.map((item, i) => (
+            <div key={i} style={{ marginBottom: 20, padding: "18px 22px", background: "rgba(255,255,255,0.015)", borderRadius: 6, borderLeft: `2px solid ${ac}40` }}>
+              <h5 style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 12, fontWeight: 600, color: "#e8e4dc", margin: "0 0 6px" }}>{item.name}</h5>
+              <p style={{ margin: "0 0 8px", fontSize: 13 }}>{item.desc}</p>
+              <p style={{ margin: 0, fontSize: 11, color: `${ac}80`, fontFamily: "'JetBrains Mono', monospace" }}>→ {item.source}</p>
+            </div>
+          ))}
+        </Section>
+
+        <Section num={s.architecture.num} title={s.architecture.title}>
+          <p style={{ margin: "0 0 24px" }}>{s.architecture.body}</p>
+          <div style={{ overflowX: "auto", marginBottom: 20 }}>
+            <table style={{ width: "100%", borderCollapse: "collapse", fontFamily: "'JetBrains Mono', monospace", fontSize: 12 }}>
+              <thead><tr style={{ borderBottom: `1px solid ${ac}33` }}>
+                <th style={{ textAlign: "left", padding: "10px 14px", color: ac, fontSize: 10 }}>LAYER</th>
+                <th style={{ textAlign: "center", padding: "10px 14px", color: ac, fontSize: 10 }}>COMPONENT A</th>
+                <th style={{ textAlign: "center", padding: "10px 14px", color: ac, fontSize: 10 }}>COMPONENT B</th>
+                <th style={{ textAlign: "center", padding: "10px 14px", color: ac, fontSize: 10 }}>COMPONENT C</th>
+              </tr></thead>
+              <tbody>
+                {s.architecture.intervals.map((row, i) => (
+                  <tr key={i} style={{ borderBottom: "1px solid rgba(255,255,255,0.04)" }}>
+                    <td style={{ padding: "12px 14px", color: ac, fontWeight: 600 }}>{row.level}</td>
+                    <td style={{ textAlign: "center", padding: "12px 14px" }}>{row.stable}</td>
+                    <td style={{ textAlign: "center", padding: "12px 14px" }}>{row.corr}</td>
+                    <td style={{ textAlign: "center", padding: "12px 14px" }}>{row.decorr}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p style={{ fontSize: 13, color: "#9a9590", marginBottom: 16 }}>{s.architecture.alerts}</p>
+          <div style={{ padding: "14px 20px", background: `${ac}0A`, border: `1px solid ${ac}20`, borderRadius: 8 }}>
+            <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 11, color: ac }}>{s.architecture.pipeline}</span>
+          </div>
+        </Section>
+
+        <footer style={{ borderTop: `1px solid ${ac}20`, paddingTop: 28, textAlign: "center" }}>
+          <p style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 18, fontWeight: 300, color: `${ac}80`, margin: "0 0 8px", letterSpacing: "0.1em" }}>λ Forensics</p>
+          <p style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 10, color: `${ac}40`, letterSpacing: "0.08em" }}>intelligence to content, zero cognitive load</p>
+        </footer>
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(App));
+</script>
+</body>
+</html>
