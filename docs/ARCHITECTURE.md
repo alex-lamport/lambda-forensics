@@ -2,7 +2,7 @@
 
 ## Agent Pipeline
 
-The LUX system runs as a three-agent pipeline with a shared data layer.
+The LUX system runs as a four-agent pipeline with a shared data layer.
 
 ```
 +-------------------+     +-------------------+     +-------------------+
@@ -20,28 +20,29 @@ The LUX system runs as a three-agent pipeline with a shared data layer.
          v                          v                          v
 +----------------------------------------------------------------------+
 |                         lux_data.json                                 |
-|  positions[] + vault{} + yield_history{} + radar{protocols[]}        |
+|  positions[] + vault{} + yield_history{} + radar{} + content{}       |
 +----------------------------------------------------------------------+
-         |                                              |
-         v                                              v
-+-------------------+                    +-------------------+
-|  LUX Dashboard    |                    |  LUX Chat Agent   |
-|  (LUX_AI.html)    |                    | (lux_chat_api.py) |
-|                   |                    |                   |
-| - 6 tabs          |                    | - Claude backend  |
-| - position cards  |                    | - Grok frontend   |
-| - yield charts    |                    | - 7 real tools    |
-| - radar filters   |                    | - persistent      |
-| - ROI calculator  |                    |   memory          |
-+-------------------+                    +-------------------+
-                                                  |
-                                                  v
-                                         +-------------------+
-                                         |    Telegram Bot   |
-                                         | - daily reports   |
-                                         | - risk alerts     |
-                                         | - on-demand query |
-                                         +-------------------+
+         |                          |                          |
+         v                          v                          v
++-------------------+    +-------------------+    +-------------------+
+|  LUX Dashboard    |    |  LUX Chat Agent   |    | Thread Assistant  |
+|  (LUX_AI.html)    |    | (lux_chat_api.py) |    | (content agent)   |
+|                   |    |                   |    |                   |
+| - 7 tabs          |    | - Claude backend  |    | - Grok>Claude>Grok|
+| - position cards  |    | - Grok frontend   |    | - 5 modes         |
+| - yield charts    |    | - 7 real tools    |    | - media selector  |
+| - radar filters   |    | - persistent      |    | - X/LinkedIn/YT   |
+| - ROI calculator  |    |   memory          |    | - live chat edit  |
+| - Content tab     |    |                   |    |                   |
++-------------------+    +-------------------+    +-------------------+
+                                  |                         |
+                                  v                         v
+                         +--------------------------------------+
+                         |           Telegram Bot               |
+                         | - daily reports  - content drafts    |
+                         | - risk alerts    - news scan results |
+                         | - on-demand query                    |
+                         +--------------------------------------+
 ```
 
 ## Data Flow
@@ -62,7 +63,9 @@ The LUX system runs as a three-agent pipeline with a shared data layer.
 
 3. `export_to_dashboard.py` merges everything into `lux_data.json`
 
-4. Telegram report sent with chart + AI analysis (Claude)
+4. `thread_assistant.py` runs morning news scan (reactive_news mode)
+
+5. Telegram report sent with chart + AI analysis (Claude)
 
 ### Continuous Monitoring
 
@@ -74,6 +77,16 @@ The LUX system runs as a three-agent pipeline with a shared data layer.
   - WARNING: once
   - DANGER: every 5 min
   - CRITICAL: every 1 min with sound
+
+### On-Demand (Thread Assistant)
+
+`thread_assistant.py` generates content via Grok→Claude→Grok sandwich:
+- `post <topic>` — reads file/topic, generates X thread + LinkedIn + YouTube script
+- `portfolio` — reads yield_history.json, generates monthly performance report
+- `reply <comment>` — analyzes comment intent, generates 2 reply strategies
+- `recap <session>` — generates building-in-public recap
+- Output saved to `thread_output.json` + `lux_data.json["content"]`
+- Drafts visible in dashboard Content tab with live LUX chat editing
 
 ### On-Demand (LUX Chat)
 
@@ -93,15 +106,18 @@ The LUX system runs as a three-agent pipeline with a shared data layer.
   sentinel.py               642 LOC  Risk monitoring agent
   protocol_radar.py          580 LOC  Discovery + scoring agent
   lux_chat_api.py            709 LOC  Dual-LLM chat agent
+  thread_assistant.py        920 LOC  Content pipeline (Grok>Claude>Grok)
   export_to_dashboard.py     366 LOC  Data bridge
   yield_tracker.py           597 LOC  Yield history tracking
   kamino_integration.py      270 LOC  Kamino Multiply API
-  LUX_AI.html              2,767 LOC  Dashboard frontend
+  LUX_AI.html              3,120 LOC  Dashboard frontend (7 tabs)
   config.json                        User configuration
   lux_data.json                      Shared data layer
   lux_memory.json                    Persistent agent memory
   lux_personality.md                 LUX personality profile
   sentinel_state.json                Monitoring state
+  media_registry.json                Visual asset tags (8 assets)
+  thread_output.json                 Latest content package
   cache_protocols.json               DefiLlama protocol cache
   run_daily.sh                       Cron launcher
 ```

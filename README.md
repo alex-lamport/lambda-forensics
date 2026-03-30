@@ -248,7 +248,8 @@ Detailed methodology reports with full derivations, historical analysis, and val
 | Sentinel | [Architecture Overview](https://alex-lamport.github.io/lambda-forensics/reports/sentinel_methodology.html) | Visual summary |
 | Protocol Radar | [Methodology Report](https://alex-lamport.github.io/lambda-forensics/reports/protocol-radar-report.html) | Airdrop model + ROI |
 | Protocol Radar | [Architecture Overview](https://alex-lamport.github.io/lambda-forensics/reports/protocol_radar_architecture.html) | Visual summary |
-| Thread Assistant | [Architecture Overview](https://alex-lamport.github.io/lambda-forensics/reports/thread-assistant-architecture.html) | Pipeline + modes |
+| Thread Assistant | [Methodology Report](https://alex-lamport.github.io/lambda-forensics/reports/thread-assistant-report.html) | Sandwich architecture + modes |
+| Thread Assistant | [Architecture Overview](https://alex-lamport.github.io/lambda-forensics/reports/thread-assistant-architecture.html) | Visual system diagram |
 | ROI Model | [TVL Dilution](docs/ROI_MODEL.md) | Formula derivation |
 
 All reports are bilingual (EN/IT) and rendered as interactive pages via GitHub Pages.
@@ -274,7 +275,7 @@ On demand (via Telegram or LUX Chat):
 
 ## Codebase
 
-~10,500 lines of Python + HTML across 9 core files. The source code is private. This repository contains the methodology, architecture documentation, and validated results.
+~10,500 lines of Python + HTML across 10 core files. The source code is private. This repository contains the methodology, architecture documentation, and validated results.
 
 If you're interested in the system, the methodology, or collaboration:
 
