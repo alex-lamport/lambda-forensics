@@ -88,7 +88,7 @@ Every protocol reports health differently. This formula correctly translates Loo
 
 **Dynamic check intervals:** SAFE = 30min, WARNING = 5min, DANGER = 1min, CRITICAL = 15sec. The closer to liquidation, the more frequently Sentinel watches.
 
-**Calibrated on:** MakerDAO Black Thursday ($8.3M lost), SVB USDC depeg ($24M Aave liquidations), UST death spiral ($40B evaporated), mSOL flash depeg.
+**Calibrated on 6 historical liquidation events:** MakerDAO Black Thursday ($8.3M lost), SVB USDC depeg ($24M Aave liquidations), UST death spiral ($40B evaporated), mSOL flash depeg, stETH depeg (post-Merge), USDT 3pool depeg.
 
 ### Agent #2 — Protocol Radar (Pre-Entry Intelligence)
 

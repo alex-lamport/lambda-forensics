@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Multi-Protocol Expansion — λ Forensics</title>
+<style>
+:root{
+  --bg:#0a0e17;--surface:#111827;--border:#1e293b;
+  --text:#e2e8f0;--muted:#94a3b8;--cyan:#00deff;
+  --green:#10b981;--yellow:#f59e0b;--orange:#f97316;--red:#ef4444;
+  --blue:#3b82f6;--purple:#8b5cf6;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:'Inter','SF Pro',system-ui,sans-serif;line-height:1.6;padding:0}
+.lang-toggle{position:fixed;top:16px;right:16px;z-index:100;display:flex;gap:4px;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:3px}
+.lang-btn{padding:6px 14px;border:none;background:transparent;color:var(--muted);cursor:pointer;border-radius:6px;font-size:13px;font-weight:600;transition:all .2s}
+.lang-btn.active{background:var(--cyan);color:var(--bg)}
+.en,.it{display:none}
+body.lang-en .en{display:block}
+body.lang-it .it{display:block}
+body.lang-en span.en,body.lang-it span.it{display:inline}
+
+header{text-align:center;padding:60px 20px 40px;border-bottom:1px solid var(--border)}
+header h1{font-size:28px;font-weight:700;letter-spacing:-0.5px;margin-bottom:8px}
+header .subtitle{color:var(--cyan);font-size:14px;font-weight:500;letter-spacing:1px;text-transform:uppercase}
+header .date{color:var(--muted);font-size:13px;margin-top:8px}
+header .lambda{font-size:42px;margin-bottom:16px;opacity:0.8}
+
+main{max-width:900px;margin:0 auto;padding:40px 24px 80px}
+
+h2{font-size:20px;font-weight:700;margin:48px 0 20px;padding-bottom:10px;border-bottom:1px solid var(--border);color:var(--cyan)}
+h3{font-size:16px;font-weight:600;margin:28px 0 12px;color:var(--text)}
+
+p{margin:0 0 16px;color:var(--muted);font-size:14px}
+code{background:rgba(0,222,255,0.08);color:var(--cyan);padding:2px 6px;border-radius:4px;font-size:13px;font-family:'JetBrains Mono','Fira Code',monospace}
+pre{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:16px;overflow-x:auto;font-size:13px;font-family:'JetBrains Mono','Fira Code',monospace;color:var(--text);margin:16px 0;line-height:1.5}
+
+table{width:100%;border-collapse:collapse;margin:16px 0;font-size:13px}
+th{background:var(--surface);color:var(--cyan);text-align:left;padding:10px 12px;border:1px solid var(--border);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:0.5px}
+td{padding:10px 12px;border:1px solid var(--border);color:var(--text)}
+tr:hover td{background:rgba(0,222,255,0.03)}
+
+.card-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;margin:20px 0}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:20px;transition:border-color .2s}
+.card:hover{border-color:rgba(0,222,255,0.3)}
+.card-title{font-size:15px;font-weight:700;margin-bottom:6px;display:flex;align-items:center;gap:8px}
+.card-title .dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.card-meta{font-size:12px;color:var(--muted);margin-bottom:10px}
+.card-detail{font-size:13px;color:var(--muted);line-height:1.5}
+.card-detail strong{color:var(--text)}
+
+.badge{display:inline-block;padding:3px 10px;border-radius:12px;font-size:11px;font-weight:600;letter-spacing:0.3px}
+.badge.new{background:rgba(16,185,129,0.12);color:var(--green);border:1px solid rgba(16,185,129,0.3)}
+.badge.existing{background:rgba(59,130,246,0.12);color:var(--blue);border:1px solid rgba(59,130,246,0.3)}
+.badge.fix{background:rgba(249,115,22,0.12);color:var(--orange);border:1px solid rgba(249,115,22,0.3)}
+
+.pipeline{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:24px;margin:20px 0;text-align:center}
+.pipeline-flow{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;font-family:'JetBrains Mono',monospace;font-size:13px}
+.pipeline-node{background:rgba(0,222,255,0.08);border:1px solid rgba(0,222,255,0.2);padding:8px 14px;border-radius:6px;color:var(--cyan)}
+.pipeline-node.new{background:rgba(16,185,129,0.08);border-color:rgba(16,185,129,0.2);color:var(--green)}
+.pipeline-arrow{color:var(--muted);font-size:16px}
+
+.test-result{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--surface);border:1px solid var(--border);border-radius:8px;margin:6px 0;font-size:13px}
+.test-result .status{font-size:16px}
+.test-result .label{font-weight:600;min-width:120px}
+.test-result .detail{color:var(--muted)}
+
+.alert-row{display:flex;align-items:center;gap:10px;padding:8px 14px;border-radius:6px;margin:4px 0;font-size:13px}
+.alert-row.danger{background:rgba(249,115,22,0.08);border-left:3px solid var(--orange)}
+.alert-row.warning{background:rgba(245,158,11,0.08);border-left:3px solid var(--yellow)}
+.alert-row.safe{background:rgba(16,185,129,0.08);border-left:3px solid var(--green)}
+
+.footnote{margin-top:60px;padding-top:20px;border-top:1px solid var(--border);font-size:12px;color:var(--muted);text-align:center}
+</style>
+</head>
+<body class="lang-en">
+
+<div class="lang-toggle">
+  <button class="lang-btn active" onclick="setLang('en')">EN</button>
+  <button class="lang-btn" onclick="setLang('it')">IT</button>
+</div>
+
+<header>
+  <div class="lambda">λ</div>
+  <h1>
+    <span class="en">Multi-Protocol Expansion</span>
+    <span class="it">Espansione Multi-Protocollo</span>
+  </h1>
+  <div class="subtitle">
+    <span class="en">Sentinel Integration Report</span>
+    <span class="it">Report di Integrazione Sentinel</span>
+  </div>
+  <div class="date">March 31 – April 1, 2026</div>
+</header>
+
+<main>
+
+<!-- OVERVIEW -->
+<h2>
+  <span class="en">Overview</span>
+  <span class="it">Panoramica</span>
+</h2>
+
+<div class="en">
+<p>Sentinel's protocol coverage was expanded from <strong style="color:var(--text)">3 to 7 Solana DeFi protocols</strong>. Four new position fetcher modules were developed, each following the same fault-tolerant pattern: fetch positions for any wallet address, return sentinel-compatible dicts with <code>protocol</code>, <code>asset</code>, <code>ltv</code>, <code>liq_ltv</code>, <code>leverage</code>, <code>gap</code>.</p>
+<p>All modules were tested against real wallets with active positions. No changes were made to <code>apy_scanner.py</code> — the stable data engine remains untouched.</p>
+</div>
+<div class="it">
+<p>La copertura protocolli di Sentinel è stata espansa da <strong style="color:var(--text)">3 a 7 protocolli DeFi su Solana</strong>. Quattro nuovi moduli fetcher sono stati sviluppati, ognuno seguendo lo stesso pattern fault-tolerant: recupera posizioni per qualsiasi wallet, restituisce dict compatibili con Sentinel con <code>protocol</code>, <code>asset</code>, <code>ltv</code>, <code>liq_ltv</code>, <code>leverage</code>, <code>gap</code>.</p>
+<p>Tutti i moduli sono stati testati su wallet reali con posizioni attive. Nessuna modifica ad <code>apy_scanner.py</code> — il motore dati stabile rimane intoccato.</p>
+</div>
+
+<!-- DATA PIPELINE -->
+<h2>
+  <span class="en">Data Pipeline</span>
+  <span class="it">Pipeline Dati</span>
+</h2>
+
+<div class="pipeline">
+  <div class="pipeline-flow">
+    <span class="pipeline-node">Kamino</span>
+    <span class="pipeline-arrow">+</span>
+    <span class="pipeline-node">Loopscale</span>
+    <span class="pipeline-arrow">+</span>
+    <span class="pipeline-node">Carrot</span>
+    <span class="pipeline-arrow">+</span>
+    <span class="pipeline-node new">Drift</span>
+    <span class="pipeline-arrow">+</span>
+    <span class="pipeline-node new">MarginFi</span>
+    <span class="pipeline-arrow">+</span>
+    <span class="pipeline-node new">Solend</span>
+    <span class="pipeline-arrow">+</span>
+    <span class="pipeline-node new">Mango</span>
+  </div>
+  <div style="margin-top:16px;font-size:13px;color:var(--muted)">
+    <span class="pipeline-arrow">↓</span>
+  </div>
+  <div class="pipeline-flow" style="margin-top:8px">
+    <span class="pipeline-node" style="background:rgba(139,92,246,0.08);border-color:rgba(139,92,246,0.2);color:var(--purple)">sentinel.py — classify → gap → alert</span>
+  </div>
+</div>
+
+<!-- PROTOCOL MODULES -->
+<h2>
+  <span class="en">Protocol Modules</span>
+  <span class="it">Moduli Protocollo</span>
+</h2>
+
+<div class="card-grid">
+
+  <div class="card">
+    <div class="card-title"><div class="dot" style="background:var(--blue)"></div> Kamino <span class="badge existing">existing + fix</span></div>
+    <div class="card-meta">kamino_klend.py — REST API</div>
+    <div class="card-detail en">
+      <strong>Fix:</strong> Migrated from deprecated <code>/v2/users/</code> to <code>/kamino-market/{market}/users/</code> endpoints.<br>
+      <strong>Method:</strong> Reserve-to-symbol resolution via <code>/reserves/metrics</code> + MINT_TO_SYMBOL map.<br>
+      <strong>Tested:</strong> 3 wallets — K-Lend Vanilla + Multiply deduplication verified.
+    </div>
+    <div class="card-detail it">
+      <strong>Fix:</strong> Migrazione da endpoint deprecati <code>/v2/users/</code> a <code>/kamino-market/{market}/users/</code>.<br>
+      <strong>Metodo:</strong> Risoluzione reserve→simbolo via <code>/reserves/metrics</code> + mappa MINT_TO_SYMBOL.<br>
+      <strong>Testato:</strong> 3 wallet — K-Lend Vanilla + deduplicazione Multiply verificata.
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><div class="dot" style="background:var(--green)"></div> Drift <span class="badge new">new</span></div>
+    <div class="card-meta">drift_positions.py — On-chain via driftpy SDK</div>
+    <div class="card-detail en">
+      <strong>Method:</strong> 2-phase approach — fetch raw user account (1 RPC call), then subscribe only to active market indexes.<br>
+      <strong>Supports:</strong> Perpetual futures (SOL-PERP, HYPE-PERP, etc.) + spot lending positions.<br>
+      <strong>Computes:</strong> Health, leverage, liquidation price, gap to liquidation.<br>
+      <strong>Tested:</strong> 3 wallets — perps + spot verified.
+    </div>
+    <div class="card-detail it">
+      <strong>Metodo:</strong> Approccio 2 fasi — fetch account on-chain (1 chiamata RPC), poi subscribe solo ai market attivi.<br>
+      <strong>Supporta:</strong> Futures perpetui (SOL-PERP, HYPE-PERP, etc.) + posizioni spot lending.<br>
+      <strong>Calcola:</strong> Health, leverage, prezzo liquidazione, gap.<br>
+      <strong>Testato:</strong> 3 wallet — perps + spot verificati.
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><div class="dot" style="background:var(--green)"></div> MarginFi <span class="badge new">new</span></div>
+    <div class="card-meta">marginfi_positions.py — On-chain binary decoding</div>
+    <div class="card-detail en">
+      <strong>Method:</strong> Bank discovery (133 banks), MarginFi account PDA derivation, WrappedI80F48 math.<br>
+      <strong>Key fix:</strong> Scale corrected from <code>1e12</code> to <code>2^48</code>. Share formula: <code>(shares × asv) / 2^96 / 10^dec</code>.<br>
+      <strong>Tested:</strong> 3 wallets — SOL deposit + USDC borrow, LTV 36.1%, gap 43.9%.
+    </div>
+    <div class="card-detail it">
+      <strong>Metodo:</strong> Scoperta bank (133), derivazione PDA account MarginFi, matematica WrappedI80F48.<br>
+      <strong>Fix chiave:</strong> Scala corretta da <code>1e12</code> a <code>2^48</code>. Formula: <code>(shares × asv) / 2^96 / 10^dec</code>.<br>
+      <strong>Testato:</strong> 3 wallet — deposit SOL + borrow USDC, LTV 36.1%, gap 43.9%.
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><div class="dot" style="background:var(--green)"></div> Solend <span class="badge new">new</span></div>
+    <div class="card-meta">solend_positions.py — On-chain PDA derivation</div>
+    <div class="card-detail en">
+      <strong>Challenge:</strong> No REST API for user positions. <code>getProgramAccounts</code> disabled on public RPC.<br>
+      <strong>Solution:</strong> Deterministic obligation PDA derivation via <code>createWithSeed(wallet, market[:32], programId)</code>. Batch fetch across 199 markets with <code>getMultipleAccounts</code>.<br>
+      <strong>Tested:</strong> 3 wallets — up to 16 positions across multiple markets.
+    </div>
+    <div class="card-detail it">
+      <strong>Sfida:</strong> Nessuna REST API per posizioni utente. <code>getProgramAccounts</code> disabilitato su RPC pubblico.<br>
+      <strong>Soluzione:</strong> Derivazione PDA deterministica via <code>createWithSeed(wallet, market[:32], programId)</code>. Fetch batch su 199 mercati con <code>getMultipleAccounts</code>.<br>
+      <strong>Testato:</strong> 3 wallet — fino a 16 posizioni su mercati multipli.
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><div class="dot" style="background:var(--green)"></div> Mango Markets <span class="badge new">new</span></div>
+    <div class="card-meta">mango_positions.py — On-chain + Pyth Oracle</div>
+    <div class="card-detail en">
+      <strong>Method:</strong> 71 banks dynamically loaded, MangoAccount decoding at offset 420 (184 bytes per TokenPosition).<br>
+      <strong>Oracle:</strong> Dual Pyth support — Pull Oracle (<code>0x6323f122</code> magic, 134-byte accounts) + classic V2 push oracle.<br>
+      <strong>Health:</strong> <code>Σ(deposit × maint_asset_weight) / Σ(borrow × maint_liab_weight)</code>.<br>
+      <strong>Tested:</strong> USDC $55.18 deposit verified.
+    </div>
+    <div class="card-detail it">
+      <strong>Metodo:</strong> 71 bank caricate dinamicamente, decodifica MangoAccount a offset 420 (184 byte per TokenPosition).<br>
+      <strong>Oracle:</strong> Supporto duale Pyth — Pull Oracle (<code>0x6323f122</code> magic, account 134 byte) + push oracle V2 classico.<br>
+      <strong>Health:</strong> <code>Σ(deposito × maint_asset_weight) / Σ(borrow × maint_liab_weight)</code>.<br>
+      <strong>Testato:</strong> Deposito USDC $55.18 verificato.
+    </div>
+  </div>
+
+</div>
+
+<!-- LIVE VALIDATION -->
+<h2>
+  <span class="en">Live Validation — April 1, 2026</span>
+  <span class="it">Validazione Live — 1 Aprile 2026</span>
+</h2>
+
+<div class="en"><p>Full 7-protocol loop tested with own wallet. 6 active positions detected across Kamino, Loopscale, and Carrot. Drift, MarginFi, Solend, and Mango returned 0 positions (correct — no positions held on those protocols).</p></div>
+<div class="it"><p>Loop completo a 7 protocolli testato col wallet personale. 6 posizioni attive rilevate su Kamino, Loopscale e Carrot. Drift, MarginFi, Solend e Mango hanno restituito 0 posizioni (corretto — nessuna posizione su quei protocolli).</p></div>
+
+<div class="alert-row danger">
+  <span>🟠</span>
+  <strong>DANGER</strong>
+  <span style="color:var(--muted)">Loopscale stKESOL→SOL — LTV 89.88% | Gap 4.85% | $927 | 9.86x</span>
+</div>
+<div class="alert-row warning">
+  <span>🟡</span>
+  <strong>WARNING</strong>
+  <span style="color:var(--muted)">Kamino USDG→PYUSD — LTV 88.87% | Gap 6.13% | $1,186 | 8.99x</span>
+</div>
+<div class="alert-row warning">
+  <span>🟡</span>
+  <strong>WARNING</strong>
+  <span style="color:var(--muted)">Loopscale JupSOL→SOL — LTV 85.88% | Gap 8.62% | $242 | 7.04x</span>
+</div>
+<div class="alert-row warning">
+  <span>🟡</span>
+  <strong>WARNING</strong>
+  <span style="color:var(--muted)">Loopscale JupSOL→SOL — LTV 84.06% | Gap 10.33% | $292 | 6.24x</span>
+</div>
+<div class="alert-row warning">
+  <span>🟡</span>
+  <strong>WARNING</strong>
+  <span style="color:var(--muted)">Loopscale ONyc→USDC — LTV 74.52% | Gap 19.19% | $1,195 | 3.93x</span>
+</div>
+<div class="alert-row safe">
+  <span>🟢</span>
+  <strong>WARNING</strong>
+  <span style="color:var(--muted)">Carrot ONYC/USDC — LTV 70.74% | Gap 15.62% | $1,069 | 3.42x</span>
+</div>
+
+<!-- ESCALATION MODEL -->
+<h2>
+  <span class="en">Alert Escalation Model</span>
+  <span class="it">Modello Escalation Alert</span>
+</h2>
+
+<div class="en"><p>Sentinel now implements a 3-tier escalation model with snooze support and auto-resolve messages.</p></div>
+<div class="it"><p>Sentinel implementa ora un modello di escalation a 3 livelli con supporto snooze e messaggi di auto-risoluzione.</p></div>
+
+<table>
+  <tr>
+    <th>Level</th>
+    <th>Alerts</th>
+    <th>Intervals</th>
+    <th class="en">Behavior</th><th class="it">Comportamento</th>
+  </tr>
+  <tr>
+    <td>⚠️ WARNING</td>
+    <td>1</td>
+    <td>—</td>
+    <td class="en">Single alert, no repeat</td><td class="it">Alert singolo, nessuna ripetizione</td>
+  </tr>
+  <tr>
+    <td>🔴 DANGER</td>
+    <td>Max 3</td>
+    <td>0s → 2min → 5min</td>
+    <td class="en">Escalating annotations: "2° avviso" → "ULTIMO AVVISO"</td><td class="it">Annotazioni escalanti: "2° avviso" → "ULTIMO AVVISO"</td>
+  </tr>
+  <tr>
+    <td>🚨 CRITICAL</td>
+    <td>Max 3</td>
+    <td>0s → 1min → 3min</td>
+    <td class="en">Escalating + sound alert on Telegram</td><td class="it">Escalation + alert sonoro su Telegram</td>
+  </tr>
+</table>
+
+<div class="en"><p><strong>Auto-resolve:</strong> When a position's risk level improves (e.g. DANGER → WARNING), Sentinel sends a confirmation: <code>✅ stKESOL→SOL (Loopscale) rientrato — gap 12.5% (WARNING)</code></p></div>
+<div class="it"><p><strong>Auto-risoluzione:</strong> Quando il livello di rischio migliora (es. DANGER → WARNING), Sentinel invia una conferma: <code>✅ stKESOL→SOL (Loopscale) rientrato — gap 12.5% (WARNING)</code></p></div>
+
+<!-- TEST TOOL -->
+<h2>
+  <span class="en">Test Tool</span>
+  <span class="it">Strumento di Test</span>
+</h2>
+
+<div class="en"><p><code>sentinel_test.py</code> — run Sentinel's full classification pipeline on any Solana wallet. Zero side effects: no Telegram alerts, no state changes, no config modifications.</p></div>
+<div class="it"><p><code>sentinel_test.py</code> — esegue l'intera pipeline di classificazione Sentinel su qualsiasi wallet Solana. Zero effetti collaterali: nessun alert Telegram, nessun cambio di stato, nessuna modifica config.</p></div>
+
+<pre>python3 sentinel_test.py &lt;WALLET_ADDRESS&gt;     # any wallet
+python3 sentinel_test.py --mine                 # your wallet from config
+python3 sentinel_test.py &lt;WALLET&gt; --json        # JSON output
+python3 sentinel_test.py &lt;WALLET&gt; --verbose     # include raw position data</pre>
+
+<!-- ARCHITECTURE -->
+<h2>
+  <span class="en">Integration Architecture</span>
+  <span class="it">Architettura di Integrazione</span>
+</h2>
+
+<div class="en"><p>All modules are imported in <code>sentinel.py</code> and called in a fault-tolerant loop. If one protocol's API is down, the others continue normally. No changes to <code>apy_scanner.py</code>.</p></div>
+<div class="it"><p>Tutti i moduli sono importati in <code>sentinel.py</code> e chiamati in un loop fault-tolerant. Se l'API di un protocollo è down, gli altri continuano normalmente. Nessuna modifica ad <code>apy_scanner.py</code>.</p></div>
+
+<pre>_extra_fetchers = [
+    ("Kamino K-Lend", fetch_kamino_klend_positions),
+    ("Drift",         fetch_drift_positions),
+    ("MarginFi",      fetch_marginfi_positions),
+    ("Solend",        fetch_solend_positions),
+    ("Mango",         fetch_mango_positions),
+]
+for name, fetcher in _extra_fetchers:
+    try:
+        for wallet in wallets:
+            positions.extend(fetcher(wallet))
+    except Exception as e:
+        log.warning("%s fetch error: %s", name, e)</pre>
+
+<div class="footnote">
+  <span class="en">λ Forensics — Multi-Protocol Expansion Report — April 1, 2026<br>Sentinel v2 · 7 protocols · gap-based classification · escalation alerts</span>
+  <span class="it">λ Forensics — Report Espansione Multi-Protocollo — 1 Aprile 2026<br>Sentinel v2 · 7 protocolli · classificazione gap-based · alert con escalation</span>
+</div>
+
+</main>
+
+<script>
+function setLang(lang){
+  document.body.className='lang-'+lang;
+  document.querySelectorAll('.lang-btn').forEach(b=>b.classList.remove('active'));
+  event.target.classList.add('active');
+  localStorage.setItem('lf-lang',lang);
+}
+(function(){
+  const saved=localStorage.getItem('lf-lang');
+  if(saved)document.body.className='lang-'+saved;
+})();
+</script>
+</body>
+</html>

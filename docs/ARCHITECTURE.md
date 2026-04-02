@@ -131,7 +131,7 @@ The LUX system runs as a four-agent pipeline with a shared data layer.
 | Loopscale API | Vault positions, health | None |
 | Carrot API | Boost positions, balances | None |
 | Raydium | Token prices | None |
-| Dune Analytics | On-chain positions | API key |
+| Dune Analytics | On-chain positions (deprecated — replaced by direct protocol APIs) | API key |
 | Anthropic (Claude) | Backend analysis + chat | API key |
 | xAI (Grok) | Frontend + X sentiment | API key |
 | Telegram Bot API | Alerts + reports | Bot token |

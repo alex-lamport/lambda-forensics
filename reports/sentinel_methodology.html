@@ -138,11 +138,12 @@ body.lang-it .en { display: none; }
   <div class="card red">
     <div class="card-title en">Alert Tiers</div>
     <div class="card-title it">Livelli di Allerta</div>
-    <h3 class="en">Three-Tier Gap System</h3>
-    <h3 class="it">Sistema Gap a Tre Livelli</h3>
-    <div class="threshold"><div class="dot red"></div><div><code>gap ≤ 2.5–7%</code><br><span class="label en">🔴 CRITICAL — Per category: Stable 2.5% · Corr 3% · Decorr 7%</span><span class="label it">🔴 CRITICO — Per categoria: Stable 2.5% · Corr 3% · Decorr 7%</span></div></div>
-    <div class="threshold"><div class="dot orange"></div><div><code>gap ≤ 5–12%</code><br><span class="label en">🟡 WARNING — Per category: Stable 5% · Corr 7% · Decorr 12%</span><span class="label it">🟡 ATTENZIONE — Per categoria: Stable 5% · Corr 7% · Decorr 12%</span></div></div>
-    <div class="threshold"><div class="dot yellow"></div><div><code>gap ≤ 10–20%</code><br><span class="label en">🟢 WATCH — Per category: Stable 10% · Corr 12% · Decorr 20%</span><span class="label it">🟢 OSSERVA — Per categoria: Stable 10% · Corr 12% · Decorr 20%</span></div></div>
+    <h3 class="en">Four-Tier Gap System</h3>
+    <h3 class="it">Sistema Gap a Quattro Livelli</h3>
+    <div class="threshold"><div class="dot red"></div><div><code>gap &lt; 2.5–7%</code><br><span class="label en">🔴 CRITICAL — Per category: Stable &lt;2.5% · Corr &lt;3% · Decorr &lt;7%</span><span class="label it">🔴 CRITICO — Per categoria: Stable &lt;2.5% · Corr &lt;3% · Decorr &lt;7%</span></div></div>
+    <div class="threshold"><div class="dot orange"></div><div><code>gap ≤ 2.5–12%</code><br><span class="label en">🟠 DANGER — Per category: Stable 2.5–5% · Corr 3–7% · Decorr 7–12%</span><span class="label it">🟠 PERICOLO — Per categoria: Stable 2.5–5% · Corr 3–7% · Decorr 7–12%</span></div></div>
+    <div class="threshold"><div class="dot yellow"></div><div><code>gap ≤ 5–20%</code><br><span class="label en">🟡 WARNING — Per category: Stable 5–10% · Corr 7–12% · Decorr 12–20%</span><span class="label it">🟡 ATTENZIONE — Per categoria: Stable 5–10% · Corr 7–12% · Decorr 12–20%</span></div></div>
+    <div class="threshold"><div class="dot green"></div><div><code>gap &gt; 10–20%</code><br><span class="label en">🟢 SAFE — Per category: Stable &gt;10% · Corr &gt;12% · Decorr &gt;20%</span><span class="label it">🟢 SICURO — Per categoria: Stable &gt;10% · Corr &gt;12% · Decorr &gt;20%</span></div></div>
     <p class="note">gap = liquidation_ltv − current_ltv</p>
   </div>
 
